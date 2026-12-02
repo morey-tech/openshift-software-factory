@@ -1,9 +1,11 @@
 ---
-status: accepted
+status: superseded by ADR-0033
 date: 2026-03-24
 ---
 
 # Cluster-Wide RBAC for Pipeline SA Cross-Namespace Resolution
+
+The software factory retires the custom build pipeline and its resolver RBAC as part of adopting Konflux. [ADR 0033](0033-use-konflux-for-container-image-builds.md)
 
 ## Context and Problem Statement
 

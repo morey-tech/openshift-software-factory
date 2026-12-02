@@ -12,7 +12,6 @@ Each `operator/` and `instance/` folder contains a `config.json` that declares t
 | Component | Description |
 |-----------|-------------|
 | `openshift-gitops` | Argo CD — GitOps engine |
-| `openshift-pipelines` | Tekton — CI/CD pipelines |
 | `quay` | Container image registry |
 | `developer-hub` | Backstage — developer portal |
 | `dev-spaces` | Cloud-based IDE workspaces |

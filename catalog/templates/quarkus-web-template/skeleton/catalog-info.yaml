@@ -4,16 +4,13 @@ metadata:
   name: ${{ values.name }}
   description: ${{ values.description }}
   annotations:
-    # ArgoCD plugin — references the Application deployed by the GitOps skeleton
+    # Argo CD plugin — matches the Application when it is registered
     argocd/app-name: ${{ values.name }}-dev
     argocd/instance-name: software-factory-argocd
 
-    # Kubernetes / Topology / Tekton plugins — match on label app.kubernetes.io/name
+    # Kubernetes and Topology plugins — match on label app.kubernetes.io/name
     backstage.io/kubernetes-id: ${{ values.name }}
     backstage.io/kubernetes-namespace: ${{ values.name }}-dev
-
-    # Tekton plugin — show PipelineRuns for this component's namespace
-    tekton.dev/cicd: "true"
 
     # Source location — used by the "View Source" link in RHDH
     backstage.io/source-location: url:${{ values.repoUrl }}

@@ -13,8 +13,7 @@ This folder is managed by the `operands` ApplicationSet.
 
 - **Namespace:** `quay-operator` — the `QuayRegistry` CR must be deployed in the same namespace as the operator; deploying it elsewhere will cause the operator to ignore it
 - **Registry name:** `registry` — the operator-generated route will be `registry-quay-quay-operator.<cluster-domain>`
-- **All components operator-managed** except `mirror` (disabled — not needed, images are pushed by pipelines)
-- **Clair** vulnerability scanning is enabled to feed into the Phase 6 ACS pipeline security gate
-- **Object storage** is provisioned via `ObjectBucketClaim` by the NooBaa operator (ODF) — see [prerequisites](../../docs/prerequisites.md)
-- **No `configBundleSecret`** — with all components managed the operator auto-generates all configuration
-- See [ADR-0012](../../docs/decisions/0012-quay-registry-component-configuration.md) for the full rationale behind component choices
+- The operator manages the active components and generates the configuration bundle. Mirroring and monitoring are disabled.
+- **Clair** scans stored images for vulnerabilities.
+- **Object storage** is provisioned via `ObjectBucketClaim` by the NooBaa operator (ODF). See the [prerequisites](../../../docs/prerequisites.md).
+- See [ADR-0012](../../../docs/decisions/0012-quay-registry-component-configuration.md) for the rationale behind the component choices.

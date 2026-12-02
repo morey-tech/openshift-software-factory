@@ -126,8 +126,8 @@
     # subscriptions in openshift-operators (e.g. devworkspace-operator, created
     # automatically as a dependency) retain an olm.generated-by annotation that
     # references the now-deleted InstallPlan. On the next bootstrap OLM enters a
-    # tight retry loop trying to look up that InstallPlan, starving all other
-    # subscriptions (including openshift-pipelines-operator) from being processed.
+    # tight retry loop trying to look up that InstallPlan, blocking other
+    # subscriptions.
     # Remove the stale annotation from every subscription in openshift-operators
     # so OLM starts clean on re-bootstrap.
     - name: Get all Subscriptions in openshift-operators

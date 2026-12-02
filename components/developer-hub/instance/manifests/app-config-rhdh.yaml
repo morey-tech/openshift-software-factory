@@ -108,22 +108,6 @@ data:
               url: https://software-factory-argocd-server.openshift-gitops.svc
               token: ${ARGOCD_TOKEN}
 
-    # Proxy configuration.
-    # Routes /argocd/api through the Backstage backend to the ArgoCD API so that
-    # ARGOCD_TOKEN is never exposed to the browser.
-    # Path rewrite strips the /api/proxy/argocd/api prefix added by the Backstage
-    # proxy middleware before forwarding to the ArgoCD /api/v1 tree.
-    proxy:
-      endpoints:
-        /argocd/api:
-          target: https://software-factory-argocd-server.openshift-gitops.svc/api/v1
-          changeOrigin: true
-          secure: false
-          pathRewrite:
-            '^/api/proxy/argocd/api': '/api/v1'
-          headers:
-            Cookie: 'argocd.token=${ARGOCD_TOKEN}'
-
     # Scaffolder globals injected into every template step via ${{ globals.X }}.
     # Derived from env vars already available in the rhdh-secrets Secret so no
     # user input is needed for cluster-specific host values.
@@ -131,5 +115,4 @@ data:
       additionalTemplateGlobals:
         gitlabHost: gitlab.${APPS_DOMAIN}
         devspacesHost: devspaces.${APPS_DOMAIN}
-        argocdUrl: https://software-factory-argocd-server-openshift-gitops.${APPS_DOMAIN}
         quayHost: registry-quay-quay-operator.${APPS_DOMAIN}

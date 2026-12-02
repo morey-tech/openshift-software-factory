@@ -72,7 +72,7 @@ spec:
       enabled: false
     route:
       enabled: false
-  # Local user for RHDH integration (ArgoCD plugin + scaffolder).
+  # Local user for the RHDH Argo CD status plugin.
   # The operator stores the token in a Secret named rhdh-local-user in the
   # openshift-gitops namespace; the rhdh-secrets-init job reads that Secret
   # and writes it to rhdh-secrets.
@@ -88,8 +88,6 @@ spec:
       g, cluster-admins, role:admin
       p, role:admin, exec, create, */*, allow
       p, rhdh, applications, get, */*, allow
-      p, rhdh, applications, create, */*, allow
-      p, rhdh, applications, sync, */*, allow
       p, rhdh, projects, get, */*, allow
     scopes: '[groups]'
   redis:
@@ -108,14 +106,6 @@ spec:
       requests:
         cpu: 250m
         memory: 256Mi
-  resourceExclusions: |
-    - apiGroups:
-      - tekton.dev
-      clusters:
-      - '*'
-      kinds:
-      - TaskRun
-      - PipelineRun
   server:
     autoscale:
       enabled: false

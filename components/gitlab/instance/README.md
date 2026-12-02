@@ -36,7 +36,7 @@ oc get secret gitlab-initial-root-password -n gitlab-system -o jsonpath='{.data.
 
 | Component | Reason |
 |-----------|--------|
-| `gitlab-runner` | Tekton (OpenShift Pipelines) handles CI/CD |
+| `gitlab-runner` | This instance provides source control and hosts the software catalog |
 | `registry` | Quay serves as the container image registry |
 | `gitlab-pages` | Not needed for SCM-only use case |
 | `certmanager` (bundled) | OpenShift cert-manager operator is used instead |

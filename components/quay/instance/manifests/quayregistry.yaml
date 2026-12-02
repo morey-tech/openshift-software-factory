@@ -16,7 +16,7 @@ spec:
             memory: 2Gi
     - kind: postgres
       managed: true
-    - kind: clair             # Vulnerability scanning — feeds into ACS pipeline gate (Phase 6)
+    - kind: clair             # Vulnerability scanning for stored images
       managed: true
       overrides:
         resources:
@@ -32,7 +32,7 @@ spec:
     - kind: route             # Expose registry externally for cluster image pulls
       managed: true
     - kind: mirror
-      managed: false          # Not needed — images are pushed by pipelines, not mirrored
+      managed: false
     - kind: monitoring
       managed: false          # Requires AllNamespaces install mode; operator is OwnNamespace
     - kind: objectstorage     # Provisions an ObjectBucketClaim via NooBaa/ODF

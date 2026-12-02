@@ -1,6 +1,6 @@
 # OpenShift GitOps — Instance
 
-This folder is managed by the `operands` ApplicationSet.
+This instance is bootstrapped by Ansible and reconciled by the standalone `openshift-gitops-instance` Application.
 
 ## Contents
 
@@ -22,7 +22,7 @@ The `software-factory-argocd` instance is configured with:
 - **RBAC:** `cluster-admins` group mapped to `role:admin`, exec allowed for admins
 - **Web terminal:** Pod exec enabled (`bash`, `sh`)
 - **Route:** Server route enabled for external access
-- **Resource exclusions:** Tekton `TaskRun` and `PipelineRun` resources excluded from tracking
+- **Developer Hub access:** The `rhdh` local user can read application and project status
 - **HA:** Disabled (single instance)
 - **Monitoring/Prometheus/Grafana:** Disabled
 

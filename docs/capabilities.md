@@ -30,9 +30,9 @@ The Software Factory's capabilities are designed to remove friction and embed au
 
 **The Need:** Organizations require automated pipelines that enforce standard build paths. Applications must be built, tested, and packaged consistently without relying on manual runbooks or fragmented scripts.
 
-* **Core Tooling:** **Red Hat OpenShift Pipelines (Tekton)**
-  * Executes Kubernetes-native, serverless CI/CD pipelines.
-  * Integrates seamlessly with enterprise source control systems to trigger builds automatically upon code commits, running unit tests and functional validations.
+* **Planned tooling:** **Konflux**
+  * The initial pilot will use GitLab events to trigger builds and publish container images to Quay.
+  * During the transition, Developer Hub scaffolds the source and deployment repositories. Image publishing and deployment registration are explicit steps.
 
 ### Secure Artifact Management & Image Provenance
 

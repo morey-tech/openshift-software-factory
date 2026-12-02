@@ -4,8 +4,9 @@ metadata:
   name: quarkus-web-template
   title: Quarkus Web Application
   description: >-
-    Scaffold a Quarkus reactive web application with a Tekton build pipeline,
-    ArgoCD GitOps deployment, and a Dev Spaces workspace.
+    Scaffold a Quarkus reactive web application, GitOps deployment manifests,
+    and a Dev Spaces workspace. Deployment starts after a published image
+    digest is pinned and the Argo CD Application is registered.
   tags:
     - quarkus
     - java
@@ -63,9 +64,7 @@ spec:
           description: ${{ parameters.description }}
           owner: ${{ parameters.owner }}
           system: ${{ parameters.system }}
-          quayHost: ${{ globals.quayHost }}
           repoUrl: https://${{ globals.gitlabHost }}/software-factory/apps/${{ parameters.name }}
-          gitopsRepoUrl: https://${{ globals.gitlabHost }}/software-factory/apps/${{ parameters.name }}-gitops
           devspacesUrl: https://${{ globals.devspacesHost }}/#https://${{ globals.gitlabHost }}/software-factory/apps/${{ parameters.name }}
 
     # Step 2 — publish the rendered source to the software-factory/apps subgroup on GitLab.
@@ -104,38 +103,7 @@ spec:
         sourcePath: gitops
         gitCommitMessage: "feat: initial gitops scaffold"
 
-    # Step 5 — create the ArgoCD Application in openshift-gitops via the Backstage proxy.
-    # The proxy injects Authorization: Bearer ${ARGOCD_TOKEN} so the token is never
-    # exposed to the browser. See proxy.endpoints./argocd in app-config-rhdh.yaml.
-    - id: createArgoApp
-      name: Create ArgoCD Application
-      action: http:backstage:request
-      input:
-        method: POST
-        path: /api/proxy/argocd/api/v1/applications
-        headers:
-          Content-Type: application/json
-        body:
-          metadata:
-            name: ${{ parameters.name }}-dev
-            namespace: openshift-gitops
-          spec:
-            project: apps
-            source:
-              repoURL: https://${{ globals.gitlabHost }}/software-factory/apps/${{ parameters.name }}-gitops
-              targetRevision: main
-              path: overlays/dev
-            destination:
-              server: https://kubernetes.default.svc
-              namespace: ${{ parameters.name }}-dev
-            syncPolicy:
-              automated:
-                prune: true
-                selfHeal: true
-              syncOptions:
-                - CreateNamespace=true
-
-    # Step 6 — register the scaffolded app's catalog-info.yaml in RHDH so it appears
+    # Step 5 — register the scaffolded app's catalog-info.yaml in RHDH so it appears
     # immediately in the software catalog without waiting for the next gitlabOrg sync.
     - id: register
       name: Register in Catalog

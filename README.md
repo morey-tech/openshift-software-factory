@@ -30,6 +30,7 @@ Adding a component means adding a folder under `components/` with `operator/` an
 ```
 ansible/          # Bootstrap playbook, teardown playbook, and root Application manifest
 bootstrap/        # ApplicationSets (operators + operands) — managed by Argo CD
+catalog/          # Developer Hub templates and repository skeletons
 components/       # Per-component operator and instance manifests
 docs/             # Architecture docs, ADRs, and project plan
 ```
@@ -39,6 +40,14 @@ The root Argo CD Application is applied by the Ansible playbook rather than stor
 ## Getting Started
 
 See the [Ansible README](ansible/README.md) for prerequisites, inventory setup, and step-by-step instructions to bootstrap the cluster.
+
+The [Developer Hub catalog](catalog/README.md) scaffolds Quarkus source and GitOps repositories. A platform maintainer registers the app with Argo CD after a published image digest is pinned in the GitOps repository.
+
+### OpenShift Dev Spaces
+
+The root [devfile](devfile.yaml) installs Ansible and GitHub CLI (`gh`) when the workspace starts. To rerun the GitHub CLI installer, open the Command Palette, select **Tasks: Run Task**, and choose **Install GitHub CLI**. The task reuses `gh` if it is already on `PATH`.
+
+On Linux x86-64 and ARM64, the installer verifies the pinned GitHub release and places `gh` in `~/.local/bin`. See [ADR-0032](docs/decisions/0032-install-github-cli-in-dev-spaces.md) for details.
 
 ## Documentation
 

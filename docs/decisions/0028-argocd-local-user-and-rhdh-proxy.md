@@ -5,6 +5,8 @@ date: 2026-03-24
 
 # ArgoCD Local User and Backstage Proxy for RHDH Integration
 
+The Developer Hub backend still uses the local user to read deployment status. [ADR 0033](0033-use-konflux-for-container-image-builds.md) retires the scaffolder proxy and write permissions.
+
 ## Context and Problem Statement
 
 Red Hat Developer Hub (RHDH) requires an ArgoCD API token to power two features:

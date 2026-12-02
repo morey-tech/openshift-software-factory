@@ -36,6 +36,8 @@ mvn package -DskipTests
 podman build -f Containerfile -t ${{ values.name }}:latest .
 ```
 
+Developer Hub creates a companion GitOps repository named `${{ values.name }}-gitops`. Its README describes how to pin a published container image by digest and register the Argo CD Application.
+
 ## Ownership
 
 - **Owner**: ${{ values.owner }}

@@ -54,7 +54,7 @@ spec:
       certmanager:
         install: false
 
-      # GitLab Runner is not needed — Tekton pipelines handle CI/CD.
+      # GitLab provides source control and hosts the software catalog.
       gitlab-runner:
         install: false
 

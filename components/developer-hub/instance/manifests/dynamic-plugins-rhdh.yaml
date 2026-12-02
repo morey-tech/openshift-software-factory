@@ -45,8 +45,3 @@ data:
         disabled: false
       - package: './dynamic-plugins/dist/backstage-community-plugin-topology'
         disabled: false
-
-      # Tekton plugin — shows PipelineRun status on component pages.
-      # Still dist-bundled in RHDH 1.9 (moves to OCI in 1.10+).
-      - package: './dynamic-plugins/dist/backstage-community-plugin-tekton'
-        disabled: false

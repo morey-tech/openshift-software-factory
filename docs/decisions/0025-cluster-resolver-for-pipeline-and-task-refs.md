@@ -1,9 +1,11 @@
 ---
-status: accepted
+status: superseded by ADR-0033
 date: 2026-03-23
 ---
 
 # Cluster Resolver for Cross-Namespace Pipeline and Task References
+
+The software factory is adopting Konflux for container image builds. [ADR 0033](0033-use-konflux-for-container-image-builds.md)
 
 ## Context and Problem Statement
 

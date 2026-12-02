@@ -18,6 +18,50 @@ commands:
       component: tools
       commandLine: pip install --user -r ansible/requirements.txt
       workingDir: /projects/openshift-software-factory
+  - id: install-github-cli
+    exec:
+      label: Install GitHub CLI
+      component: tools
+      commandLine: |
+        (
+          set -eu
+          if command -v gh >/dev/null 2>&1; then
+            gh --version
+            exit 0
+          fi
+
+          version=2.106.0
+          case "$(uname -m)" in
+            x86_64)
+              arch=amd64
+              checksum=a476449fa9625413c54a3734eded62e9e480e49f421ff08e7f3b3879c059a033
+              ;;
+            aarch64)
+              arch=arm64
+              checksum=5e8a0c51e1a8345f36bd0b8bb88604b6a5388df16f3ab3e3b9b6d794fa223a67
+              ;;
+            *)
+              printf 'GitHub CLI installation is unsupported on %s\n' "$(uname -m)" >&2
+              exit 1
+              ;;
+          esac
+
+          bin_dir="$HOME/.local/bin"
+          mkdir -p "$bin_dir"
+          tmp_dir=$(mktemp -d "$bin_dir/.gh-install.XXXXXXXX")
+          trap 'rm -rf -- "$tmp_dir"' EXIT
+          cd "$tmp_dir"
+
+          release="gh_${version}_linux_${arch}"
+          archive="$release.tar.gz"
+          curl --fail --silent --show-error --location --retry 2 --max-time 90 \
+            --output "$archive" "https://github.com/cli/cli/releases/download/v$version/$archive"
+          printf '%s  %s\n' "$checksum" "$archive" | sha256sum --check
+          tar -xOf "$archive" "$release/bin/gh" > gh
+          chmod 0755 gh
+          mv -fT gh "$bin_dir/gh"
+          "$bin_dir/gh" --version
+        )
   - id: bootstrap
     exec:
       label: Run Bootstrap Playbook
@@ -27,3 +71,4 @@ commands:
 events:
   postStart:
     - install-ansible
+    - install-github-cli

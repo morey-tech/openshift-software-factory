@@ -6,7 +6,7 @@ This instance is bootstrapped by Ansible and reconciled by the standalone `opens
 
 | File | Purpose |
 |------|---------|
-| `config.json` | Declares the target namespace (`openshift-gitops`) for the Argo CD Application |
+| `config.json` | Records the `openshift-gitops` namespace and marks the instance as standalone so Ansible can seed its Application directly |
 | `manifests/argocd.yaml` | ArgoCD CR (`software-factory-argocd`) — customized instance configuration |
 | `manifests/cluster-role.yaml` | ClusterRole granting Argo CD full cluster management and pod exec access |
 | `manifests/cluster-admins-group.yaml` | OpenShift Group with `admin` user for ArgoCD RBAC |

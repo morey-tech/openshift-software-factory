@@ -13,7 +13,7 @@ The goal is a self-service golden path from project creation to deployment. Plat
 3. Build and test changes with Konflux, generate software bills of materials (SBOMs) and signed provenance, and evaluate release policies.
 4. Promote an approved image from Red Hat Quay by recording its digest in the GitOps repository. OpenShift GitOps deploys the pinned image.
 
-The project aims to reuse workspace, build, policy, and GitOps definitions across managed cloud and on-premises OpenShift. Air-gapped deployments will need local services and mirrored dependencies.
+The portability goal is to deliver the same factory capabilities and developer workflow on any supported OpenShift cluster that meets the bootstrap contract. The factory shares workspace, build, policy, and GitOps definitions across managed cloud and on-premises OpenShift. Air-gapped sites meet the same contract with local services and mirrored dependencies. [Bootstrap contract](docs/decisions/0035-define-the-software-factory-bootstrap-contract.md)
 
 See [Platform Capabilities](docs/capabilities.md) for more about each phase of the software development lifecycle.
 
@@ -24,12 +24,12 @@ See [Platform Capabilities](docs/capabilities.md) for more about each phase of t
 ## How it works
 
 ```
-Ansible Playbook
-  └── Installs OpenShift GitOps Operator
-        └── Creates Root Argo CD Application
-              └── Deploys 2 ApplicationSets
-                    ├── Operators AppSet  → components/*/operator/config.json
-                    └── Operands AppSet   → components/*/instance/config.json
+Prepared OpenShift cluster
+  └── Ansible installs OpenShift GitOps and starts the factory Argo CD instance
+        ├── Standalone Application → reconciles the Argo CD instance
+        └── Root Application → creates two ApplicationSets
+              ├── Operators AppSet → components/*/operator/config.json
+              └── Operands AppSet  → components/*/instance/config.json
 ```
 
 Adding a component means adding a folder under `components/` with `operator/` and/or `instance/` subdirectories, each containing a `config.json`. The ApplicationSets use the git files generator to discover these and template Argo CD Applications automatically.
@@ -37,14 +37,15 @@ Adding a component means adding a folder under `components/` with `operator/` an
 ## Repository Structure
 
 ```
-ansible/          # Bootstrap playbook, teardown playbook, and root Application manifest
+ansible/          # Bootstrap and teardown playbooks
 bootstrap/        # ApplicationSets (operators + operands) — managed by Argo CD
 catalog/          # Developer Hub templates and repository skeletons
 components/       # Per-component operator and instance manifests
 docs/             # Architecture docs, ADRs, and project plan
+terraform/        # Platform-specific OpenShift provisioning and preparation
 ```
 
-The root Argo CD Application is applied by the Ansible playbook rather than stored in `bootstrap/`, avoiding a circular self-management dependency. See [ADR-0002](docs/decisions/0002-deploy-root-application-with-ansible.md) for the rationale.
+Ansible defines the root Application outside its sync path to avoid a circular dependency. [ADR 0002](docs/decisions/0002-deploy-root-application-with-ansible.md)
 
 ## Getting Started
 

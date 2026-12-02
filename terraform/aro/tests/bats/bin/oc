@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# Mock Kubernetes commands used by the preparation tests.
+set -euo pipefail
+
+case "${1:-}" in
+  whoami) echo "system:admin" ;;
+  get)
+    if [[ "${2:-}" == "secret" && "${3:-}" == "additional-pull-secret" ]]; then
+      if [[ "${OC_PULL_SECRET_LOOKUP_FORBIDDEN:-0}" == "1" ]]; then
+        echo "Error from server (Forbidden): secrets lookup denied" >&2
+        exit 1
+      fi
+      if [[ "${OC_HAS_ADDITIONAL_PULL_SECRET:-0}" == "1" ]]; then
+        echo "secret/additional-pull-secret"
+        exit 0
+      fi
+      exit 0
+    fi
+    echo "mock oc: $*"
+    ;;
+  create)
+    echo "mock oc create: $*"
+    ;;
+  apply)
+    cat >/dev/null || true
+    echo "mock oc apply: $*"
+    ;;
+  *) echo "mock oc: $*" ;;
+esac

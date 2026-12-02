@@ -1,6 +1,6 @@
 # OpenShift GitOps — Operator
 
-This folder is managed by the `operators` ApplicationSet.
+Ansible installs the operator from these manifests. The `operators` ApplicationSet reconciles it after the GitOps handoff. [Ansible bootstrap playbook](../../../ansible/bootstrap.yaml)
 
 ## Contents
 

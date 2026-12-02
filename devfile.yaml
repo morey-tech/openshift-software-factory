@@ -13,9 +13,9 @@ components:
           value: /projects/openshift-software-factory/ansible/ansible.cfg
       volumeMounts:
         - name: codex-state
-          path: /home/morey-tech/.codex
+          path: /home/user/.codex
         - name: opencode-data
-          path: /home/morey-tech/.local/share/opencode
+          path: /home/user/.local/share/opencode
   # Keep Codex sessions, settings, and authentication across workspace restarts.
   - name: codex-state
     volume:

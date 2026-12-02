@@ -1,16 +1,25 @@
 # Enterprise Software Factory on OpenShift
 
-A reference implementation for bootstrapping an OpenShift cluster into a fully functional, GitOps-managed software factory.
+A reference implementation for bootstrapping a portable, GitOps-managed software factory on Red Hat OpenShift.
 
 ## What is this?
 
-The Software Factory shifts an IT organization's focus from infrastructure hosting to developer enablement. It provides a "Golden Path" that abstracts infrastructure complexity, enforces security guardrails, and gives developers a self-service experience across the entire SDLC.
+The goal is a self-service golden path from project creation to deployment. Platform teams retain control of source code, model access, dependencies, and release policy.
 
-See [docs/capabilities.md](docs/capabilities.md) for a full breakdown of capabilities by SDLC phase.
+### Planned workflow
+
+1. Scaffold a project in Red Hat Developer Hub, with separate source and GitOps repositories in self-hosted GitLab.
+2. Develop in an OpenShift Dev Spaces workspace. Coding agents use organization-controlled models served by OpenShift AI through Models-as-a-Service.
+3. Build and test changes with Konflux, generate software bills of materials (SBOMs) and signed provenance, and evaluate release policies.
+4. Promote an approved image from Red Hat Quay by recording its digest in the GitOps repository. OpenShift GitOps deploys the pinned image.
+
+The project aims to reuse workspace, build, policy, and GitOps definitions across managed cloud and on-premises OpenShift. Air-gapped deployments will need local services and mirrored dependencies.
+
+See [Platform Capabilities](docs/capabilities.md) for more about each phase of the software development lifecycle.
 
 ## Status
 
-**Under active development.** Core GitOps bootstrap, operators, and several operands are complete. Developer Hub configuration, optional org-wide services, and the golden-path template are in progress. See the [Project Plan](docs/PLAN.md) for the full phase-by-phase breakdown.
+**Under active development.** The GitOps bootstrap and several core components are in place. The next integration milestone is a Konflux pilot that builds an application from GitLab, publishes its image to Quay, and promotes the digest through GitOps. See the [Project Plan](docs/PLAN.md).
 
 ## How it works
 
@@ -39,7 +48,7 @@ The root Argo CD Application is applied by the Ansible playbook rather than stor
 
 ## Getting Started
 
-See the [Ansible README](ansible/README.md) for prerequisites, inventory setup, and step-by-step instructions to bootstrap the cluster.
+For prerequisites, cluster access, and bootstrap steps, see the [Ansible bootstrap guide](ansible/README.md).
 
 The [Developer Hub catalog](catalog/README.md) scaffolds Quarkus source and GitOps repositories. A platform maintainer registers the app with Argo CD after a published image digest is pinned in the GitOps repository.
 

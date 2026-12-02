@@ -11,6 +11,11 @@ components:
       env:
         - name: ANSIBLE_CONFIG
           value: /projects/openshift-software-factory/ansible/ansible.cfg
+      volumeMounts:
+        - name: codex-state
+          path: /home/morey-tech/.codex
+        - name: opencode-data
+          path: /home/morey-tech/.local/share/opencode
 commands:
   - id: install-ansible
     exec:

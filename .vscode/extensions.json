@@ -1,0 +1,13 @@
+{
+  "recommendations": [
+    "Anthropic.claude-code",
+    "openai.chatgpt",
+    "bierner.markdown-mermaid",
+    "GitHub.vscode-pull-request-github",
+    "hashicorp.terraform",
+    "ms-kubernetes-tools.vscode-kubernetes-tools",
+    "redhat.ansible",
+    "redhat.vscode-openshift-connector",
+    "yzhang.markdown-all-in-one"
+  ]
+}

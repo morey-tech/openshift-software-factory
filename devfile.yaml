@@ -67,6 +67,92 @@ commands:
           mv -fT gh "$bin_dir/gh"
           "$bin_dir/gh" --version
         )
+  - id: install-terraform
+    exec:
+      label: Install Terraform
+      component: tools
+      commandLine: |
+        (
+          set -eu
+          current_version=$(terraform version -json 2>/dev/null | jq -er '.terraform_version // empty') || current_version=
+          if [ -n "$current_version" ] &&
+            [ "$(printf '%s\n' 1.9.0 "$current_version" | sort -V | head -n 1)" = 1.9.0 ]; then
+            terraform version
+            exit 0
+          fi
+
+          version=1.9.8
+          case "$(uname -m)" in
+            x86_64)
+              arch=amd64
+              checksum=186e0145f5e5f2eb97cbd785bc78f21bae4ef15119349f6ad4fa535b83b10df8
+              ;;
+            aarch64)
+              arch=arm64
+              checksum=f85868798834558239f6148834884008f2722548f84034c9b0f62934b2d73ebb
+              ;;
+            *)
+              printf 'Terraform installation is unsupported on %s\n' "$(uname -m)" >&2
+              exit 1
+              ;;
+          esac
+
+          bin_dir="$HOME/.local/bin"
+          mkdir -p "$bin_dir"
+          tmp_dir=$(mktemp -d "$bin_dir/.terraform-install.XXXXXXXX")
+          trap 'rm -rf -- "$tmp_dir"' EXIT
+          cd "$tmp_dir"
+
+          archive="terraform_${version}_linux_${arch}.zip"
+          curl --fail --silent --show-error --location --retry 2 --max-time 90 \
+            --output "$archive" "https://releases.hashicorp.com/terraform/$version/$archive"
+          printf '%s  %s\n' "$checksum" "$archive" | sha256sum --check
+          python3.11 -m zipfile -e "$archive" .
+          chmod 0755 terraform
+          mv -fT terraform "$bin_dir/terraform"
+          "$bin_dir/terraform" version
+        )
+  - id: install-azure-cli
+    exec:
+      label: Install Azure CLI
+      component: tools
+      commandLine: |
+        (
+          set -eu
+
+          version_at_least() {
+            [ -n "$1" ] && [ "$(printf '%s\n' "$2" "$1" | sort -V | head -n 1)" = "$2" ]
+          }
+
+          cli_version=2.94.0
+          current_version=$(az version --query '"azure-cli"' -o tsv 2>/dev/null) || current_version=
+          if version_at_least "$current_version" 2.93.0; then
+            az_cli=$(command -v az)
+          else
+            bin_dir="$HOME/.local/bin"
+            install_dir="$HOME/.local/share/azure-cli"
+            mkdir -p "$bin_dir" "$install_dir"
+            venv=$(mktemp -d "$install_dir/$cli_version.XXXXXXXX")
+            trap 'rm -rf -- "$venv"' EXIT
+
+            python3.11 -m venv "$venv"
+            "$venv/bin/python" -m pip --no-input --disable-pip-version-check install --no-cache-dir \
+              "azure-cli==$cli_version"
+            "$venv/bin/az" version --query '"azure-cli"' -o tsv
+            ln -s "$venv/bin/az" "$venv/az-link"
+            mv -fT "$venv/az-link" "$bin_dir/az"
+            trap - EXIT
+            az_cli="$bin_dir/az"
+          fi
+
+          aro_version=1.0.14
+          current_aro=$("$az_cli" extension show --name aro --query version -o tsv 2>/dev/null) || current_aro=
+          if ! version_at_least "$current_aro" "$aro_version"; then
+            "$az_cli" extension add --name aro --version "$aro_version" --allow-preview true --upgrade --yes
+          fi
+          "$az_cli" aro hcp cluster request-credential --help >/dev/null
+          "$az_cli" version
+        )
   - id: bootstrap
     exec:
       label: Run Bootstrap Playbook
@@ -77,3 +163,5 @@ events:
   postStart:
     - install-ansible
     - install-github-cli
+    - install-terraform
+    - install-azure-cli

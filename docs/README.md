@@ -8,3 +8,4 @@
   - [Konflux for container image builds](decisions/0033-use-konflux-for-container-image-builds.md)
   - [OpenShift-hosted tooling](decisions/0034-prefer-openshift-hosted-tooling.md)
   - [Software factory bootstrap contract](decisions/0035-define-the-software-factory-bootstrap-contract.md)
+  - [Terraform and Azure CLI in Dev Spaces](decisions/0036-install-terraform-and-azure-cli-in-dev-spaces.md)

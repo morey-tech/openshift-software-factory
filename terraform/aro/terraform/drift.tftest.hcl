@@ -152,6 +152,15 @@ run "create_baseline" {
     condition     = output.console_url == "https://console.apps.test.example"
     error_message = "New clusters must get endpoints from the creation response."
   }
+
+  assert {
+    condition = (
+      azurerm_federated_identity_credential.eso.parent_id == output.eso_identity_id &&
+      azurerm_federated_identity_credential.eso.issuer == "https://issuer.test.example" &&
+      azurerm_federated_identity_credential.eso.subject == "system:serviceaccount:external-secrets-operator:external-secrets-sa"
+    )
+    error_message = "External Secrets federation must trust the cluster's service account issuer and the upstream service account."
+  }
 }
 
 run "baseline_is_stable" {
@@ -179,4 +188,24 @@ run "control_plane_upgrade_keeps_authentication_inputs_known" {
     condition     = output.node_pool_version == "4.20.46"
     error_message = "The control-plane-only update must leave workers on 4.20.46."
   }
+}
+
+run "reserved_netapp_subnet_cannot_overlap_worker_subnet" {
+  command = plan
+
+  variables {
+    netapp_subnet_prefix = "10.0.0.0/25"
+  }
+
+  expect_failures = [terraform_data.platform_cidrs]
+}
+
+run "reserved_route_server_subnet_cannot_overlap_netapp_subnet" {
+  command = plan
+
+  variables {
+    route_server_subnet_prefix = "10.0.3.0/26"
+  }
+
+  expect_failures = [terraform_data.platform_cidrs]
 }

@@ -66,9 +66,12 @@ checking drift. From the repository root, run:
 make -C terraform/aro cluster.my-cluster.plan
 ```
 
-Review planned baseline changes before combining them with an upgrade. When
-updating a deployment created by the upstream pattern, account for cleanup of
-its optional identities and callbacks. [ARO preparation guide](../../README.md)
+Review planned baseline changes before combining them with an upgrade. An
+upstream deployment's External Secrets identity, Key Vault role, federated
+credential, and Terraform CIDR validation record should remain at their
+existing addresses. Check whether the BGP Cloud Connector federation and
+Entra callbacks still have consumers before applying their removal.
+[ARO preparation guide](../../README.md)
 
 After the baseline is clean, change `cluster_version` in the profile and plan
 again. The expected managed-resource change is the existing cluster's version

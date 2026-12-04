@@ -37,6 +37,20 @@ run "role_assignment_count" {
   }
 }
 
+run "external_secrets_identity_and_role" {
+  command = plan
+
+  assert {
+    condition     = azurerm_user_assigned_identity.eso.name == "test-cluster-eso"
+    error_message = "The External Secrets managed identity must retain its upstream name."
+  }
+
+  assert {
+    condition     = endswith(azurerm_role_assignment.eso_key_vault_secrets_user.role_definition_id, "/4633458b-17de-408a-b874-0445c86b69e6")
+    error_message = "The External Secrets identity must have the Key Vault Secrets User role."
+  }
+}
+
 run "capi_on_vnet" {
   command = plan
 

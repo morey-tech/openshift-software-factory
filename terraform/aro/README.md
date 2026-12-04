@@ -8,9 +8,11 @@ Ansible installs the factory GitOps configuration after preparation.
 
 ## What this directory contains
 
-- `terraform/` contains the root module and provider lockfile.
+- `terraform/` contains the root module, provider lockfile, External Secrets
+  federation, and reserved subnet CIDR validation.
 - `modules/` contains Azure networking, ARO HCP and its worker pools, managed
-  identities, Key Vault, Entra cluster authentication, and an optional jump box.
+  identities for HCP and External Secrets, Key Vault, Entra cluster
+  authentication, and an optional jump box.
 - `clusters/public/` contains an example with public API and ingress and two
   workers. Copy it to create a local profile.
 - `scripts/` and the Makefiles support provisioning, obtaining API credentials,
@@ -32,16 +34,22 @@ make -C terraform/aro setup
 
 Edit `terraform/aro/clusters/my-cluster/terraform.tfvars`. Set the cluster
 name, Azure region, available versions, and worker capacity for the deployment.
+If you change the VNet or subnet ranges, set `netapp_subnet_prefix` and
+`route_server_subnet_prefix` to unused ranges inside the VNet. Terraform checks
+these reservations during planning.
 
 ```bash
 make -C terraform/aro cluster.my-cluster.versions
 make -C terraform/aro cluster.my-cluster.plan
 ```
 
-For a cluster created with the upstream configuration, the plan can remove
-the External Secrets workload identity, the External Secrets and BGP
-federation, and the old GitOps and OpenShift AI callbacks from its Entra app.
-Review those changes against the live cluster's ownership.
+The External Secrets workload identity has Key Vault read access and trusts
+`external-secrets-operator/external-secrets-sa`. The root module exports the
+identity and client IDs for consumers. On an upstream deployment, Terraform
+uses the existing addresses for those resources and the CIDR validation record.
+
+Review any proposed deletion of the upstream BGP Cloud Connector federation
+and any removal of GitOps or OpenShift AI callbacks from the Entra app.
 [Terraform drift guide](docs/guides/terraform-drift.md)
 
 ```bash

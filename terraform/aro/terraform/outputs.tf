@@ -65,6 +65,16 @@ output "identity_ids" {
   value       = module.identities.identity_ids
 }
 
+output "eso_identity_id" {
+  description = "Resource ID of the External Secrets workload identity."
+  value       = module.identities.eso_identity_id
+}
+
+output "eso_client_id" {
+  description = "Client ID for the External Secrets service account annotation."
+  value       = module.identities.eso_client_id
+}
+
 output "role_assignment_count" {
   value = module.identities.role_assignment_count
 }
@@ -212,4 +222,14 @@ output "address_prefix" {
 output "jump_subnet_prefix" {
   description = "Jump subnet CIDR from tfvars (reserved even when enable_jumpbox is false)."
   value       = var.jump_subnet_prefix
+}
+
+output "netapp_subnet_prefix" {
+  description = "Reserved Azure NetApp Files subnet CIDR."
+  value       = var.netapp_subnet_prefix
+}
+
+output "route_server_subnet_prefix" {
+  description = "Reserved Azure Route Server subnet CIDR."
+  value       = var.route_server_subnet_prefix
 }

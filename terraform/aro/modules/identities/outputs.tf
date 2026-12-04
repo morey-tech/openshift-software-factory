@@ -21,6 +21,14 @@ output "service_identity_id" {
   value = azurerm_user_assigned_identity.service.id
 }
 
+output "eso_identity_id" {
+  value = azurerm_user_assigned_identity.eso.id
+}
+
+output "eso_client_id" {
+  value = azurerm_user_assigned_identity.eso.client_id
+}
+
 output "control_plane_operators" {
   value = local.control_plane_operators
 }

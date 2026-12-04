@@ -68,6 +68,18 @@ variable "jump_subnet_prefix" {
   default     = "10.0.2.0/28"
 }
 
+variable "netapp_subnet_prefix" {
+  description = "CIDR reserved for a delegated Azure NetApp Files subnet."
+  type        = string
+  default     = "10.0.3.0/24"
+}
+
+variable "route_server_subnet_prefix" {
+  description = "CIDR reserved for a RouteServerSubnet with a minimum size of /26."
+  type        = string
+  default     = "10.0.4.0/26"
+}
+
 variable "enable_jumpbox" {
   description = "Create a Fedora jump VM with a public IP for sshuttle."
   type        = bool

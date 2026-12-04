@@ -10,3 +10,4 @@
   - [Software factory bootstrap contract](decisions/0035-define-the-software-factory-bootstrap-contract.md)
   - [Terraform and Azure CLI in Dev Spaces](decisions/0036-install-terraform-and-azure-cli-in-dev-spaces.md)
   - [Persistent workspace home in Dev Spaces](decisions/0037-use-dev-spaces-persistent-workspace-home.md)
+  - [Preserve ARO External Secrets and CIDR validation](decisions/0038-preserve-aro-external-secrets-and-cidr-validation.md)

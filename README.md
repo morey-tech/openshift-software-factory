@@ -55,7 +55,9 @@ The [Developer Hub catalog](catalog/README.md) scaffolds Quarkus source and GitO
 
 ### OpenShift Dev Spaces
 
-The workspace installs Ansible, GitHub CLI (`gh`), Terraform, and Azure CLI (`az`) with the unified `aro` extension at startup. To rerun an installer, open **Tasks: Run Task** in the Command Palette and select **Install GitHub CLI**, **Install Terraform**, or **Install Azure CLI**. The tasks reuse compatible tools already on `PATH`. [Workspace devfile](devfile.yaml)
+Dev Spaces persists `/home/user` separately for each workspace. This preserves Codex and OpenCode local history, settings, and file-based sign-ins when you stop and start the same workspace. Preserve the original workspace PVC when migrating state from the earlier dedicated mounts. [Workspace devfile](devfile.yaml) · [Persistent home decision](docs/decisions/0037-use-dev-spaces-persistent-workspace-home.md)
+
+The persistent home gives the installers a writable `~/.local` that survives workspace restarts. The devfile automatically runs the installers for Ansible, GitHub CLI (`gh`), Terraform, and Azure CLI (`az`) at workspace startup. The CLI tasks reuse compatible tools already on `PATH`. To rerun an installer, open **Tasks: Run Task** in the Command Palette and select **Install Ansible**, **Install GitHub CLI**, **Install Terraform**, or **Install Azure CLI**.
 
 The GitHub CLI and Terraform tasks verify release archives for Linux x86-64 and ARM64 and install their binaries in `~/.local/bin`. Azure CLI uses a separate Python virtual environment. [GitHub CLI decision](docs/decisions/0032-install-github-cli-in-dev-spaces.md) · [Terraform and Azure CLI decision](docs/decisions/0036-install-terraform-and-azure-cli-in-dev-spaces.md)
 

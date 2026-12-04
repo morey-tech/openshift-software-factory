@@ -18,6 +18,7 @@ Key settings in `checluster.yaml`:
 - **Plugin registry:** Open VSX (`https://open-vsx.org`)
 - **Workspace limits:** Unlimited per user and per cluster
 - **Storage:** `per-workspace` PVC strategy with 5Gi per workspace
+- **Persistent home** preserves `/home/user` on each workspace's PVC across stop and start.
 
 Reference: [CheCluster Custom Resource Fields](https://docs.redhat.com/en/documentation/red_hat_openshift_dev_spaces/3.24/html/administration_guide/configuring-devspaces#checluster-custom-resource-fields-reference)
 

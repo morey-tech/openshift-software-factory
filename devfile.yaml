@@ -154,9 +154,9 @@ commands:
       component: tools
       commandLine: ansible-playbook bootstrap.yaml
       workingDir: /projects/openshift-software-factory/ansible
-# events:
-#   postStart:
-#     - install-ansible
-#     - install-github-cli
-#     - install-terraform
-#     - install-azure-cli
+events:
+  postStart:
+    - install-ansible
+    - install-github-cli
+    - install-terraform
+    - install-azure-cli

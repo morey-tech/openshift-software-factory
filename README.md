@@ -50,6 +50,7 @@ Ansible defines the root Application outside its sync path to avoid a circular d
 ## Getting Started
 
 To provision an OpenShift cluster, start with the [Terraform cluster guide](terraform/README.md).
+Git ignores saved `*.tfplan` files throughout this repository because they can contain credentials.
 
 For prerequisites, cluster access, and bootstrap steps, see the [Ansible bootstrap guide](ansible/README.md).
 

@@ -1,0 +1,2 @@
+# Saved Terraform plans may contain credentials.
+*.tfplan

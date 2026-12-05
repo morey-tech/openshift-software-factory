@@ -1,73 +1,68 @@
 # Prerequisites
 
-This document describes the assumptions and requirements for the target OpenShift cluster before running the bootstrap playbook.
-
 ## Cluster
 
-- OpenShift Container Platform cluster, accessible via `oc` or `kubectl`
-- `KUBECONFIG` environment variable set, or a valid `~/.kube/config` pointing at the cluster
-- The `oc` CLI and `ansible-playbook` available on the machine running the bootstrap
+- A healthy OpenShift cluster with a reachable API, working ingress and DNS, and access to the Git sources, operator catalogs, and images used by the factory.
+- A named Ansible inventory entry and a kubeconfig with permissions to install operators and create cluster-scoped resources. Terraform profiles use `terraform/clusters/<profile>/kubeconfig`. [Ansible cluster selection](../ansible/README.md#usage)
+- The `oc` CLI and `ansible-playbook` available on the machine running the bootstrap.
 
-## User Accounts
+For ARO with hosted control planes, follow the profile's cluster preparation
+steps for temporary admin credentials and Red Hat operator image access.
+[ARO cluster preparation](../terraform/modules/aro/README.md#prepare-the-cluster-for-ansible)
 
-### `admin` user (required)
+## Argo CD sign-in
 
-The bootstrap assumes an `admin` user exists on the cluster. This user is added to the `cluster-admins` OpenShift Group (see [cluster-admins-group.yaml](../components/openshift-gitops/instance/manifests/cluster-admins-group.yaml)), which grants access to the Argo CD instance via its RBAC policy (see [ADR-0006](decisions/0006-cluster-admins-group-for-argocd-rbac.md)).
+The current Argo CD configuration uses Dex with OpenShift OAuth and seeds a
+`cluster-admins` OpenShift Group containing `admin`. Clusters using that
+connector need the appropriate OpenShift usernames in the Group.
+[Argo CD admin group decision](decisions/0006-cluster-admins-group-for-argocd-rbac.md)
 
-The Red Hat Demo Platform provisions clusters with an `admin` user by default. If your cluster uses a different administrative username, update the `users` list in [cluster-admins-group.yaml](../components/openshift-gitops/instance/manifests/cluster-admins-group.yaml) before bootstrapping.
+For ARO HCP with external Microsoft Entra ID, the factory still needs a direct
+OIDC configuration for Argo CD. Map the Entra security group's object ID from
+the token's `groups` claim to an Argo CD role. OpenShift administrator access
+uses its own `ClusterRoleBinding` to an Entra group. [ARO external authentication](https://learn.microsoft.com/en-us/azure/openshift/howto-configure-external-authentication#configure-authentication-and-authorization-in-openshift) · [Red Hat GitOps authentication](https://docs.redhat.com/en/documentation/red_hat_openshift_gitops/1.20/html/access_control_and_user_management/configuring-sso-for-argo-cd-using-dex) · [Argo CD Entra configuration](https://argo-cd.readthedocs.io/en/stable/operator-manual/user-management/microsoft/)
 
-## Storage
+## Persistent volumes
 
-A default `StorageClass` must be configured on the cluster. Several components (Quay, Developer Hub, Dev Spaces) provision `PersistentVolumeClaims` without specifying a storage class, relying on the cluster default to satisfy them.
+Quay, Developer Hub, and Dev Spaces use persistent volume claims that rely on
+the cluster's default StorageClass. ARO HCP supplies an Azure Disk CSI class by
+default. Use `oc get storageclass` on the target cluster to verify the default.
+[ARO HCP storage](https://learn.microsoft.com/en-us/azure/openshift/openshift-hosted-service-definition#storage)
 
-On the Red Hat Demo Platform this is provisioned automatically. On other clusters, verify with:
+## Object storage for Quay
+
+The current Quay manifest uses managed object storage. It needs an
+`ObjectBucketClaim` provisioner such as NooBaa from OpenShift Data Foundation.
+Before deploying Quay with this configuration, verify that the provisioner is
+ready and the `objectbucketclaims.objectbucket.io` CRD is available.
+[Quay registry manifest](../components/quay/instance/manifests/quayregistry.yaml)
+
+Quay also supports cloud object storage backends such as Azure Blob Storage
+and Amazon S3. When supplying external storage, configure Quay's object storage
+component as unmanaged and provide its settings through `configBundleSecret`.
+[Quay configuration bundle](https://docs.redhat.com/en/documentation/red_hat_quay/3.14/html-single/deploying_the_red_hat_quay_operator_on_openshift_container_platform/index) · [Supported storage backends](https://docs.redhat.com/en/documentation/red_hat_quay/3.16/html/configure_red_hat_quay/config-fields-required-intro)
+
+## cert-manager for GitLab
+
+The GitLab Operator needs cert-manager for its admission webhook certificate.
+Verify that cert-manager is ready before installing the GitLab Operator. The
+public GitLab endpoint uses the OpenShift router's wildcard certificate.
+[GitLab Operator prerequisites](https://docs.gitlab.com/operator/installation/#tls-certificates) · [GitLab ingress settings](../components/gitlab/instance/manifests/gitlab.yaml)
+
+The repository's cert-manager component is disabled by default. For a fresh
+cluster using GitLab, supply a working cert-manager installation or enable the
+operator component in the cluster's GitOps configuration. Add a `ClusterIssuer`
+for workloads that explicitly reference one.
+[cert-manager component](../components/cert-manager/README.md)
 
 ```bash
-oc get storageclass
-```
-
-The default storage class is marked with the annotation `storageclass.kubernetes.io/is-default-class: "true"`.
-
-## Object Storage (Quay)
-
-Quay requires object storage and provisions an `ObjectBucketClaim` to request a bucket. This requires the `ObjectBucketClaim` CRD to be available on the cluster, which is provided by [NooBaa](https://www.noobaa.io/) — typically deployed as part of [OpenShift Data Foundation (ODF)](https://www.redhat.com/en/technologies/cloud-computing/openshift-data-foundation).
-
-On the Red Hat Demo Platform, ODF (including NooBaa) is included by default. On other clusters, install ODF or deploy NooBaa standalone before bootstrapping.
-
-Verify NooBaa and the `ObjectBucketClaim` CRD are available with:
-
-```bash
-oc get noobaa -n openshift-storage
-oc get crd objectbucketclaims.objectbucket.io
-```
-
-## TLS Certificate Management (cert-manager)
-
-Several components (GitLab, Developer Hub) rely on TLS certificates. The `cert-manager` component in this repository is **disabled by default** because the Red Hat Demo Platform provisions clusters with cert-manager pre-installed.
-
-The demo cluster includes the OpenShift cert-manager operator and two ACME `ClusterIssuers` (Let's Encrypt and ZeroSSL) that automatically issue certificates for the cluster's `apps.*` and `api.*` subdomains via DNS-01 challenge against Route53.
-
-Verify cert-manager and its issuers are present on your cluster before bootstrapping:
-
-```bash
-# Confirm the cert-manager operand is managed
 oc get certmanager cluster
-
-# List available ClusterIssuers and their readiness
-oc get clusterissuer
-
-# Check which domains each issuer is authorised for
-oc get clusterissuer -o jsonpath='{range .items[*]}{.metadata.name}: {.spec.acme.solvers[*].selector.dnsZones}{"\n"}{end}'
-
-# Check any existing certificates
-oc get certificates -A
+oc get deploy -n cert-manager
 ```
-
-If your cluster does not have cert-manager pre-installed, enable the component by setting `"disabled": "false"` in `components/cert-manager/operator/config.json` and `components/cert-manager/instance/config.json`, and add a suitable `ClusterIssuer` to `components/cert-manager/instance/manifests/`.
 
 ## Ansible
 
-The following Python packages are required on the control machine:
+Install the dependencies on the control machine.
 
 ```bash
 pip install ansible kubernetes

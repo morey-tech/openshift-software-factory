@@ -9,7 +9,7 @@ GitLab serves as the SCM for Developer Hub templates, catalog sources, and Dev S
 
 ## Prerequisites
 
-- cert-manager must be installed and the `selfsigned-issuer` ClusterIssuer must exist before the GitLab instance syncs. See [`components/cert-manager`](../cert-manager/).
+- Install cert-manager before the GitLab Operator so its admission webhook can get a serving certificate. GitLab's public endpoint uses the OpenShift router's wildcard certificate. [GitLab Operator prerequisites](https://docs.gitlab.com/operator/installation/#tls-certificates) · [cert-manager component](../cert-manager/)
 
 ## Post-Deployment Setup
 

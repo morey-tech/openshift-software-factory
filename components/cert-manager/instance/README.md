@@ -6,12 +6,10 @@ This folder is managed by the `operands` ApplicationSet.
 
 | File | Purpose |
 |------|---------|
-| `config.json` | Declares the target namespace (`cert-manager`) for the Argo CD Application |
-| `manifests/cluster-issuer.yaml` | `ClusterIssuer` (`selfsigned-issuer`) for GitLab TLS certificates |
-| `manifests/kustomization.yaml` | Kustomize resource list |
+| `config.json` | Declares the `cert-manager` namespace and keeps the Application disabled |
 
 ## Notes
 
-- **Namespace:** `cert-manager` — created automatically by the cert-manager operator after installation; the `ClusterIssuer` is cluster-scoped and namespace is used only for Argo CD targeting
-- **Dependency:** The cert-manager operator must be running before this Application syncs successfully. Argo CD will retry automatically.
-- Replace `selfsigned-issuer` with an ACME or Red Hat IdM `ClusterIssuer` in Phase 4 for production-grade certificates.
+Add issuer manifests under `manifests/` before enabling this Application. The
+cert-manager operator must be ready before Argo CD can sync issuer resources.
+`ClusterIssuer` resources are cluster-scoped.

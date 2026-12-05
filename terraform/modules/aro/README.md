@@ -1,4 +1,4 @@
-# ARO HCP module
+# ARO HCP provisioning and preparation
 
 This module provisions one Azure Red Hat OpenShift cluster with hosted control
 planes. Its internal modules provision networking, cluster operators'
@@ -11,8 +11,109 @@ file. The module maps those inputs to ARO channel groups, an Azure jump VM,
 Entra, and Key Vault. The optional `aro` object adds Azure-specific details.
 Both interfaces are defined in [variables.tf](variables.tf). The calling root
 configures providers and the state backend. The software factory's
-[ARO root](../../aro/root/) passes in one cluster profile at a time.
+[ARO root](../../roots/aro/) passes in one cluster profile at a time.
 
 Each cluster gets its own Key Vault and scoped identity for External Secrets.
-Use the [ARO operator guide](../../aro/README.md) to obtain credentials and
-prepare the cluster for Ansible.
+
+The implementation is adapted from the upstream [ARO HCP validated pattern](https://github.com/rh-mobb/validated-pattern-aro-hcp/tree/2ef4e7baf982e1522bcc696f0bd747fa168f58b4).
+
+## Provision an ARO cluster
+
+Check the Azure subscription, permissions, region, and workstation tooling.
+[Account prerequisites](docs/prerequisites/account.md)
+
+Copy the example and set up the Azure tooling from the repository root.
+
+```bash
+mkdir terraform/clusters/my-cluster &&
+  cp terraform/clusters/aro-public/{platform,terraform.tfvars} terraform/clusters/my-cluster/
+make -C terraform setup
+```
+
+Set the cluster name, region, versions, and worker pools in the profile's
+`terraform.tfvars`. Put optional Azure settings in that file's `aro` object.
+If you change the VNet or subnet ranges, set compatible
+`netapp_subnet_prefix` and `route_server_subnet_prefix` values inside `aro`.
+[Cluster profiles](../../clusters/README.md)
+
+```bash
+make -C terraform cluster.my-cluster.versions
+make -C terraform cluster.my-cluster.plan
+```
+
+The versions target queries Azure CLI for releases available in the profile's
+region. Use a control-plane minor release and a supported worker patch release.
+[Microsoft ARO HCP version guidance](https://learn.microsoft.com/en-us/azure/openshift/howto-create-custom-hosted-cluster#list-available-openshift-versions)
+
+Review the plan for that profile before applying.
+[Terraform drift guide](docs/guides/terraform-drift.md)
+
+```bash
+make -C terraform cluster.my-cluster.apply
+```
+
+The External Secrets identity has Key Vault read access and trusts
+`external-secrets-operator/external-secrets-sa`. The root exports the identity
+and client IDs for consumers.
+
+## Prepare the cluster for Ansible
+
+The kubeconfig target writes a temporary admin credential to the profile's
+`kubeconfig` file. Set `KUBECONFIG_PATH` before the command to use a different
+path.
+
+```bash
+make -C terraform cluster.my-cluster.kubeconfig
+export KUBECONFIG="$PWD/terraform/clusters/my-cluster/kubeconfig"
+oc whoami
+oc get clusterversion
+```
+
+For the Terraform-managed Entra app, install the console client secret from
+Key Vault. The `external-auth` target also supports administrator access for
+Entra users or groups.
+
+```bash
+make -C terraform cluster.my-cluster.console-secret
+```
+
+Seed `kube-system/additional-pull-secret` if the cluster needs Red Hat
+operator image pull access.
+
+```bash
+PULL_SECRET_PATH=/absolute/path/to/pull-secret.txt \
+  make -C terraform cluster.my-cluster.pull-secret
+```
+
+The pull-secret target can also read the credential from the cluster's Key
+Vault. To store it during provisioning, set `cluster.pull_secret_path` in
+the profile's `terraform.tfvars` or pass `PULL_SECRET_PATH` to plan and
+apply. A relative path in `terraform.tfvars` resolves from `terraform/roots/aro/`.
+
+For a private API, establish network and DNS access from the workstation
+that runs cluster preparation and Ansible. The optional jump box uses
+`jump-key` to generate a profile-local SSH key and `sshuttle.connect` to
+access the VNet. Set `cluster.enable_bastion` and `cluster.bastion_ssh_source_cidr`
+before planning the jump box.
+
+Once the API, ingress, and operator pull access are ready, continue with the
+factory's Ansible playbook. ARO HCP with external OIDC requires an alternative
+to the factory's current OpenShift OAuth and Group configuration.
+[Ansible bootstrap guide](../../../ansible/README.md)
+
+## Retire a cluster
+
+Select the profile to retire and review the destroy plan. Deleting the ARO
+cluster also deletes its managed resource group and cluster DNS zones.
+Terraform deletes the customer resource group, including the cluster's Key
+Vault, separately. Check the live contents of both groups before teardown.
+[Microsoft ARO HCP deletion guidance](https://learn.microsoft.com/en-us/azure/openshift/delete-hosted-control-planes-cluster)
+
+```bash
+TF_CLI_ARGS_plan=-destroy make -C terraform cluster.my-cluster.plan
+make -C terraform cluster.my-cluster.destroy
+```
+
+The destroy target starts deletion immediately. It handles the hosted
+control plane's last-node-pool restriction by letting Azure delete the final
+pool with the cluster. [Teardown script](scripts/destroy.sh)

@@ -2,7 +2,8 @@
 SHELL := /bin/bash
 ROOT_DIR := $(abspath $(dir $(lastword $(MAKEFILE_LIST))))
 ARO_MODULE := $(ROOT_DIR)/modules/aro
-ARO_ROOT := $(ROOT_DIR)/aro/root
+ARO_ROOT := $(ROOT_DIR)/roots/aro
+ARO_SCRIPTS := $(ARO_MODULE)/scripts
 TEST_ROOTS := $(ARO_MODULE) $(wildcard $(ARO_MODULE)/modules/*)
 
 .PHONY: help setup fmt lint test
@@ -12,7 +13,7 @@ help:
 	  'make cluster.<profile>.<operation>' \
 	  '  init, plan, apply, destroy, versions, kubeconfig, console-secret, pull-secret' \
 	  '  setup, external-auth, revoke-credentials, jump-key, jump, sshuttle.connect' \
-	  'See clusters/README.md for profiles and aro/README.md for ARO operations.' \
+	  'See clusters/README.md for profiles and modules/aro/README.md for ARO operations.' \
 	  'Run make setup for ARO tooling, or make fmt, lint, and test for local checks.'
 
 cluster.%:
@@ -33,11 +34,11 @@ cluster.%:
 	$(MAKE) -f "$(ROOT_DIR)/Makefile.cluster" CLUSTER_PROFILE="$$profile" PLATFORM="$$platform" "$$operation"
 
 setup:
-	bash "$(ROOT_DIR)/aro/scripts/setup.sh"
+	bash "$(ARO_SCRIPTS)/setup.sh"
 
 fmt:
 	terraform fmt -recursive "$(ROOT_DIR)"
-	@if command -v shfmt >/dev/null; then shfmt -w -i 2 -ci -bn "$(ROOT_DIR)/aro/scripts"; fi
+	@if command -v shfmt >/dev/null; then shfmt -w -i 2 -ci -bn "$(ARO_SCRIPTS)"; fi
 
 lint:
 	@set -e; unset TF_DATA_DIR TF_WORKSPACE; \
@@ -49,7 +50,7 @@ lint:
 	  fi; \
 	done
 	@if command -v shellcheck >/dev/null; then \
-	  cd "$(ROOT_DIR)/aro/scripts" && shellcheck --external-sources *.sh; \
+	  cd "$(ARO_SCRIPTS)" && shellcheck --external-sources *.sh; \
 	else echo 'ShellCheck unavailable'; fi
 
 test: lint
@@ -57,5 +58,5 @@ test: lint
 	for directory in "$(ARO_ROOT)" $(TEST_ROOTS); do \
 	  terraform -chdir="$$directory" test; \
 	done
-	@if command -v bats >/dev/null; then bats "$(ROOT_DIR)/aro/tests/bats"; \
+	@if command -v bats >/dev/null; then bats "$(ARO_MODULE)/tests/bats"; \
 	else echo 'Bats unavailable'; fi

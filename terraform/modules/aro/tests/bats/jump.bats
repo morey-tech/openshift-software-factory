@@ -68,7 +68,7 @@ EOF
 }
 
 @test "Make routes both sshuttle targets through the selected ARO profile" {
-  run make -n -C "${BATS_TEST_DIRNAME}/../../.." \
+  run make -n -C "${BATS_TEST_DIRNAME}/../../../.." \
     cluster.aro-public.sshuttle.connect cluster.aro-public.sshuttle.disconnect
   [ "$status" -eq 0 ]
   [[ "$output" == *'/jump.sh" "connect"'* ]]

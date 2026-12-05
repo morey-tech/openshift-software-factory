@@ -28,4 +28,4 @@ The profile directory also holds local state, provider data, kubeconfig, and
 optional jump box keys. Git ignores operator profiles and generated artifacts.
 Saved plans and state can contain credentials.
 
-[Provision and prepare ARO](../aro/README.md)
+[Provision and prepare ARO](../modules/aro/README.md)

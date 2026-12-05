@@ -8,10 +8,10 @@ bootstrap accepts any prepared OpenShift cluster.
 [Software factory bootstrap contract](../docs/decisions/0035-define-the-software-factory-bootstrap-contract.md)
 
 - [Cluster profiles](clusters/README.md) hold cluster settings and select a platform.
-- [ARO module](modules/aro/README.md) implements Azure Red Hat OpenShift with
-  hosted control planes.
-- [ARO operator guide](aro/README.md) covers Azure prerequisites, provisioning,
-  and preparing a cluster for Ansible.
+- [Platform roots](roots/README.md) configure backends and providers for
+  the selected profile.
+- [ARO module and operator guide](modules/aro/README.md) cover Azure Red Hat
+  OpenShift with hosted control planes and preparing it for Ansible.
 
 From the repository root, select a profile for each operation.
 

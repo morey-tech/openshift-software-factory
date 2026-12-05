@@ -16,7 +16,7 @@
 
 Use Terraform 1.9 or later, Azure CLI 2.93 or later with the unified `aro`
 extension, `jq`, and `oc`. Dev Spaces installs Terraform, Azure CLI, and the
-extension at workspace startup. [Dev Spaces tooling](../../../../README.md#openshift-dev-spaces)
+extension at workspace startup. [Dev Spaces tooling](../../../../../README.md#openshift-dev-spaces)
 
 Private APIs also require connectivity from the operator workstation. To
 check the local tooling, run the setup target. [ARO preparation guide](../../README.md)

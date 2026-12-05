@@ -33,10 +33,10 @@ of individual clusters. [Software factory bootstrap contract](0035-define-the-so
 
 Use one profile under `terraform/clusters/` for each cluster, including the
 management cluster. Each profile selects a platform through its `platform`
-file and supplies common settings in `terraform.tfvars`. A platform root
-configures providers and calls the reusable module for one cluster. The
-top-level Makefile selects that root, isolates Terraform's metadata and
-state, and passes the selected profile to each operation.
+file and supplies common settings in `terraform.tfvars`. A shared root under
+`terraform/roots/` configures providers and calls its platform module for one
+cluster. The top-level Makefile selects that root and passes the profile's
+inputs, state path, and Terraform data directory to each operation.
 
 The common `cluster` settings cover the name, region, OpenShift versions
 and release channels, worker pools, API and ingress visibility, bastion
@@ -44,7 +44,7 @@ access, external authentication, and the pull-secret file. Platform modules
 translate these settings into their provider's terminology and resources.
 Settings specific to a provider can go in an optional provider object in the
 same `terraform.tfvars`. ARO is the first implementation. A future ROSA
-root under `terraform/rosa/root/` will call `terraform/modules/rosa/` and
+root under `terraform/roots/rosa/` will call `terraform/modules/rosa/` and
 map the same common inputs to AWS and ROSA settings.
 
 Use a new profile to create a replacement cluster alongside the old one.

@@ -2,7 +2,7 @@
 SHELL := /bin/bash
 ROOT_DIR := $(abspath $(dir $(lastword $(MAKEFILE_LIST))))
 CLUSTER_DIR := $(ROOT_DIR)/clusters/$(CLUSTER_PROFILE)
-TF_DIR := $(ROOT_DIR)/$(PLATFORM)/root
+TF_DIR := $(ROOT_DIR)/roots/$(PLATFORM)
 TF_STATE := $(CLUSTER_DIR)/infrastructure.tfstate
 
 export CLUSTER_DIR TF_DIR
@@ -22,4 +22,4 @@ init: check-profile
 plan apply: init
 	@set -e; $(prepare_inputs) terraform -chdir="$(TF_DIR)" $@ -var-file="$(TFVARS)"
 
-include $(ROOT_DIR)/$(PLATFORM)/Makefile.cluster
+include $(ROOT_DIR)/modules/$(PLATFORM)/Makefile.cluster

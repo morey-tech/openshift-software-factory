@@ -2,10 +2,10 @@
 # Shared helpers for ARO HCP deployment scripts.
 set -euo pipefail
 
-ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-TF_DIR="${TF_DIR:-${ROOT_DIR}/root}"
+TERRAFORM_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
+TF_DIR="${TF_DIR:-${TERRAFORM_DIR}/roots/aro}"
 CLUSTER="${CLUSTER:-aro-public}"
-TFVARS="${TFVARS:-${ROOT_DIR}/../clusters/${CLUSTER}/terraform.tfvars}"
+TFVARS="${TFVARS:-${TERRAFORM_DIR}/clusters/${CLUSTER}/terraform.tfvars}"
 CLUSTER_DIR="${CLUSTER_DIR:-$(dirname "${TFVARS}")}"
 export TF_DATA_DIR="${TF_DATA_DIR:-${CLUSTER_DIR}/.terraform}"
 

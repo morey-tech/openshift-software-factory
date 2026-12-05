@@ -1,4 +1,4 @@
-SCRIPTS := $(ROOT_DIR)/aro/scripts
+SCRIPTS := $(ROOT_DIR)/modules/aro/scripts
 unexport CLUSTER_NAME RESOURCE_GROUP MANAGED_RESOURCE_GROUP API_VISIBILITY INGRESS_VISIBILITY
 
 # Shared plan and apply targets prepare local credential paths and the jump key.

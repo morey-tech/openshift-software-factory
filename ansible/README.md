@@ -4,7 +4,7 @@ This directory contains the Ansible playbooks used to bootstrap and tear down an
 
 Ansible installs the factory's initial GitOps configuration on a prepared cluster.
 For Azure Red Hat OpenShift with hosted control planes, complete the cluster
-preparation first. [ARO HCP preparation](../terraform/aro/README.md) · [Bootstrap contract](../docs/decisions/0035-define-the-software-factory-bootstrap-contract.md)
+preparation first. [ARO HCP preparation](../terraform/modules/aro/README.md) · [Bootstrap contract](../docs/decisions/0035-define-the-software-factory-bootstrap-contract.md)
 
 ## Prerequisites
 

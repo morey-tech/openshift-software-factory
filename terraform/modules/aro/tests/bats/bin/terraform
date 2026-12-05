@@ -108,6 +108,7 @@ JSON
     else
       echo "mock terraform: ${sub} $*" >&2
       echo "TF_DATA_DIR=${TF_DATA_DIR:-} TF_WORKSPACE=${TF_WORKSPACE:-}"
+      echo "TF_DIR=${TF_DIR:-}"
     fi
     exit 0
     ;;

@@ -41,7 +41,7 @@ EOF
 }
 
 @test "vnet integration subnet depends on other vnet writers" {
-  local net="${BATS_TEST_DIRNAME}/../../../modules/aro/modules/network/main.tf"
+  local net="${BATS_TEST_DIRNAME}/../../modules/network/main.tf"
   run grep -A30 'resource "azapi_resource" "vnet_integration_subnet"' "${net}"
   [ "$status" -eq 0 ]
   [[ "$output" == *"azurerm_subnet.worker"* ]]
@@ -50,13 +50,13 @@ EOF
 
 @test "Make plans use only the selected profile and its state" {
   local terraform_dir="${BATS_TEST_TMPDIR}/terraform"
-  local source_dir="${BATS_TEST_DIRNAME}/../../.."
+  local source_dir="${BATS_TEST_DIRNAME}/../../../.."
   local blue="$terraform_dir/clusters/blue"
   local green="$terraform_dir/clusters/green"
-  mkdir -p "$blue" "$green" "$terraform_dir/aro/scripts"
+  mkdir -p "$blue" "$green" "$terraform_dir/modules/aro/scripts"
   cp "$source_dir/Makefile" "$source_dir/Makefile.cluster" "$terraform_dir/"
-  cp "$source_dir/aro/Makefile.cluster" "$terraform_dir/aro/"
-  cp "$source_dir/aro/scripts/lib.sh" "$terraform_dir/aro/scripts/"
+  cp "$source_dir/modules/aro/Makefile.cluster" "$terraform_dir/modules/aro/"
+  cp "$source_dir/modules/aro/scripts/lib.sh" "$terraform_dir/modules/aro/scripts/"
   for profile in "$blue" "$green"; do
     printf 'aro\n' > "$profile/platform"
     touch "$profile/terraform.tfvars"
@@ -67,6 +67,7 @@ EOF
   [ "$status" -eq 0 ]
   [[ "$output" == *"-backend-config=path=$blue/infrastructure.tfstate"* ]]
   [[ "$output" == *"TF_DATA_DIR=$blue/.terraform TF_WORKSPACE=default"* ]]
+  [[ "$output" == *"TF_DIR=$terraform_dir/roots/aro"* ]]
   [[ "$output" == *"-var-file=$blue/terraform.tfvars"* ]]
   [[ "$output" != *"-var-file=$blue/aro.tfvars"* ]]
   [[ "$output" != *"$green"* ]]
@@ -75,6 +76,7 @@ EOF
   [ "$status" -eq 0 ]
   [[ "$output" == *"-backend-config=path=$green/infrastructure.tfstate"* ]]
   [[ "$output" == *"TF_DATA_DIR=$green/.terraform TF_WORKSPACE=default"* ]]
+  [[ "$output" == *"TF_DIR=$terraform_dir/roots/aro"* ]]
   [[ "$output" == *"-var-file=$green/terraform.tfvars"* ]]
   [[ "$output" != *"$blue"* ]]
   [[ "$output" != *"$green/aro.tfvars"* ]]

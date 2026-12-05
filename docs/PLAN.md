@@ -104,7 +104,7 @@ This is the critical path — everything else depends on Argo CD being up and ru
   - Namespace, Subscription, OperatorGroup
 - [x] **OpenShift GitOps instance** (`components/openshift-gitops/instance/`)
   - ArgoCD CR (customized instance config)
-  - RBAC (ClusterRole, ClusterRoleBinding, cluster-admins Group)
+  - RBAC (controller ClusterRole and OIDC group mappings for Argo CD administrators)
 - [x] **Root Application** — applied inline by bootstrap playbook; see [ADR-0002](decisions/0002-deploy-root-application-with-ansible.md)
 - [x] **Operators ApplicationSet** (`bootstrap/operators-appset.yaml`)
   - Git files generator reading `config.json` from `components/*/operator/`

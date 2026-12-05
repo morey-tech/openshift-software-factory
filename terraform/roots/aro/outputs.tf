@@ -35,6 +35,36 @@ output "entra_client_id" { value = module.aro.entra_client_id }
 output "entra_issuer_url" { value = module.aro.entra_issuer_url }
 output "entra_client_secret_name" { value = module.aro.entra_client_secret_name }
 output "entra_web_redirect_uris" { value = module.aro.entra_web_redirect_uris }
+
+output "argocd_oidc" {
+  description = "Non-secret OIDC and External Secrets settings for factory bootstrap."
+  value = var.cluster.enable_external_auth ? {
+    provider_name = "Microsoft Entra ID"
+    issuer        = module.aro.entra_issuer_url
+    client_id     = module.aro.entra_client_id
+    host          = module.aro.oidc_web_hosts.argocd
+    requested_id_token_claims = {
+      groups = { essential = true }
+    }
+    secret_store_provider = {
+      azurekv = {
+        authType    = "WorkloadIdentity"
+        tenantId    = module.aro.tenant_id
+        vaultUrl    = module.aro.key_vault_uri
+        useAzureSDK = true
+        serviceAccountRef = {
+          name      = "external-secrets-sa"
+          namespace = "external-secrets-operator"
+        }
+      }
+    }
+    service_account_annotations = {
+      "azure.workload.identity/client-id" = module.aro.eso_client_id
+      "azure.workload.identity/tenant-id" = module.aro.tenant_id
+    }
+    remote_secret_key = module.aro.entra_client_secret_name
+  } : null
+}
 output "cluster_version" { value = module.aro.cluster_version }
 output "cluster_channel" { value = module.aro.cluster_channel }
 output "node_pool_name" { value = module.aro.node_pool_name }

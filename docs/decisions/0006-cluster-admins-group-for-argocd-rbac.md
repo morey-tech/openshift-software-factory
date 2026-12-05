@@ -1,9 +1,11 @@
 ---
-status: accepted
+status: superseded by ADR-0040
 date: 2026-03-21
 ---
 
 # Use cluster-admins Group for Argo CD Admin Access
+
+See [ADR-0040](0040-bootstrap-argocd-with-direct-oidc.md) for current Argo CD authentication.
 
 ## Context and Problem Statement
 

@@ -2,4 +2,11 @@ module "aro" {
   source  = "../../modules/aro"
   cluster = merge(var.cluster, { for name, value in var.operator_inputs : name => value if value != null })
   aro     = var.aro
+
+  oidc_web_redirects = {
+    argocd = {
+      host = "software-factory-argocd-server-openshift-gitops"
+      path = "/auth/callback"
+    }
+  }
 }

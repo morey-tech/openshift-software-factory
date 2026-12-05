@@ -219,6 +219,21 @@
       retries: 60
       delay: 10
 
+    - name: Check whether the External Secrets store API is installed
+      kubernetes.core.k8s_info:
+        api_version: apiextensions.k8s.io/v1
+        kind: CustomResourceDefinition
+        name: clustersecretstores.external-secrets.io
+      register: eso_store_api
+
+    - name: Delete the factory OIDC store
+      kubernetes.core.k8s:
+        state: absent
+        api_version: external-secrets.io/v1
+        kind: ClusterSecretStore
+        name: software-factory-oidc
+      when: eso_store_api.resources | length > 0
+
     # Explicitly delete and wait for operator namespaces that host CSVs.
     # The ArgoCD cascade removes the Subscription and OperatorGroup, triggering OLM to
     # clean up the CSV, but the namespace may still be terminating when the cascade

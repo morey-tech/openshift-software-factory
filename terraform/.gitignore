@@ -19,6 +19,8 @@ override.tf.json
 pull-secret.txt
 *.kubeconfig
 kubeconfig
+argocd-oidc.json
+.argocd-oidc.*
 .kube/
 .external-auth/
 jump

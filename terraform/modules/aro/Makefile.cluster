@@ -4,7 +4,7 @@ unexport CLUSTER_NAME RESOURCE_GROUP MANAGED_RESOURCE_GROUP API_VISIBILITY INGRE
 # Shared plan and apply targets prepare local credential paths and the jump key.
 prepare_inputs = source "$(SCRIPTS)/lib.sh"; prepare_terraform_inputs;
 
-.PHONY: setup destroy versions kubeconfig revoke-credentials external-auth external-auth-delete console-secret pull-secret jump-key jump sshuttle.connect sshuttle.disconnect sshuttle.status private-dns private-dns-delete
+.PHONY: setup destroy versions kubeconfig revoke-credentials external-auth external-auth-delete console-secret argocd-oidc pull-secret jump-key jump sshuttle.connect sshuttle.disconnect sshuttle.status private-dns private-dns-delete
 
 setup:
 	bash "$(SCRIPTS)/setup.sh"
@@ -29,6 +29,13 @@ external-auth-delete: check-profile
 
 console-secret: kubeconfig
 	bash "$(SCRIPTS)/external-auth.sh" console-secret
+
+argocd-oidc: check-profile
+	@set -e -o pipefail; \
+	  config=$$(mktemp "$(CLUSTER_DIR)/.argocd-oidc.XXXXXX"); \
+	  trap 'rm -f "$$config"' EXIT; \
+	  terraform -chdir="$(TF_DIR)" output -json argocd_oidc | jq -e 'objects' > "$$config"; \
+	  mv -f "$$config" "$(CLUSTER_DIR)/argocd-oidc.json"
 
 pull-secret: check-profile
 	bash "$(SCRIPTS)/prepare-pull-secret.sh"

@@ -144,6 +144,11 @@ output "entra_web_redirect_uris" {
   value       = var.cluster.enable_external_auth ? module.entra[0].web_redirect_uris : []
 }
 
+output "oidc_web_hosts" {
+  description = "Cluster ingress hostnames registered for additional Entra Web callbacks."
+  value       = local.oidc_web_hosts
+}
+
 output "cluster_version" {
   value = var.cluster.version
 }

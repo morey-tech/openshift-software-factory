@@ -39,7 +39,7 @@ The deployment supplies the bootstrap Git repository, revision, and configuratio
 
 Ansible checks the prepared cluster and bootstrap inputs, installs OpenShift GitOps, and applies the initial factory Argo CD configuration. It seeds the standalone `openshift-gitops-instance` Application, waits for the AppProjects, then seeds the `bootstrap` root Application. The standalone Application reconciles the Argo CD instance from the same versioned configuration Ansible used. The root Application loads the operator and operand ApplicationSets. Ansible owns the creation and recovery of these two entry points. Argo CD takes over the resources they reference, including the OpenShift GitOps operator. The first successful sync proves that Argo CD can read and reconcile the source with its own credentials. [Root Application ownership](0002-deploy-root-application-with-ansible.md) · [Standalone instance ownership](0011-decouple-gitops-instance-from-bootstrap-cascade.md)
 
-The supplied kubeconfig is the authentication input for Ansible. The Argo CD controller uses its Kubernetes service account and repository access for reconciliation. Argo CD browser sign-in can be configured through GitOps when its identity integration is ready and verified separately from the first sync.
+The supplied kubeconfig is the authentication input for Ansible. The Argo CD controller uses its Kubernetes service account and repository access for reconciliation. Ansible configures Argo CD browser sign-in using the selected cluster's OIDC application settings. [Argo CD OIDC decision](0040-bootstrap-argocd-with-direct-oidc.md)
 
 ### Reconcile the factory and its dependencies
 
@@ -74,4 +74,4 @@ For example, GitLab needs cert-manager and the current Quay configuration needs 
 
 ## More Information
 
-The ARO infrastructure workflow ends when the cluster is ready for Ansible. It owns provisioning and preparation such as API credentials, cluster login, and operator image pull access. Ansible installs the factory GitOps seed, and Argo CD reconciles the shared manifests. Define the detailed Argo CD authentication configuration and the readiness checks as follow-up work.
+The ARO infrastructure workflow ends when the cluster is ready for Ansible. It owns provisioning and preparation such as API credentials, cluster login, and operator image pull access. Ansible installs the factory GitOps seed, and Argo CD reconciles the shared manifests.

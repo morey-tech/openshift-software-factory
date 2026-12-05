@@ -12,15 +12,14 @@ steps for temporary admin credentials and Red Hat operator image access.
 
 ## Argo CD sign-in
 
-The current Argo CD configuration uses Dex with OpenShift OAuth and seeds a
-`cluster-admins` OpenShift Group containing `admin`. Clusters using that
-connector need the appropriate OpenShift usernames in the Group.
-[Argo CD admin group decision](decisions/0006-cluster-admins-group-for-argocd-rbac.md)
-
-For ARO HCP with external Microsoft Entra ID, the factory still needs a direct
-OIDC configuration for Argo CD. Map the Entra security group's object ID from
-the token's `groups` claim to an Argo CD role. OpenShift administrator access
-uses its own `ClusterRoleBinding` to an Entra group. [ARO external authentication](https://learn.microsoft.com/en-us/azure/openshift/howto-configure-external-authentication#configure-authentication-and-authorization-in-openshift) · [Red Hat GitOps authentication](https://docs.redhat.com/en/documentation/red_hat_openshift_gitops/1.20/html/access_control_and_user_management/configuring-sso-for-argo-cd-using-dex) · [Argo CD Entra configuration](https://argo-cd.readthedocs.io/en/stable/operator-manual/user-management/microsoft/)
+Ansible installs Argo CD and configures direct OIDC. Supply a registered
+callback, a client credential in an external secret store, and administrator
+group claim values for the selected cluster. Bootstrap needs access to the Red
+Hat operator catalog and starts External Secrets before Argo CD. The ARO
+Terraform profile registers the callback on its Entra application and stores
+the credential in Key Vault. Entra group object IDs grant Argo CD access through the ID token's
+`groups` claim. OpenShift authorization has its own `ClusterRoleBinding` when
+you choose to grant an Entra group cluster access. [Ansible bootstrap guide](../ansible/README.md#usage) · [ARO external authentication](https://learn.microsoft.com/en-us/azure/openshift/howto-configure-external-authentication#configure-authentication-and-authorization-in-openshift)
 
 ## Persistent volumes
 

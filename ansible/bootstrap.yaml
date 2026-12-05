@@ -12,7 +12,10 @@
       validate_certs: "{{ lookup('env', 'K8S_AUTH_VERIFY_SSL') | default('false', true) }}"
   pre_tasks:
     - ansible.builtin.import_tasks: tasks/select-cluster.yaml
+    - ansible.builtin.import_tasks: tasks/argocd-oidc.yaml
   tasks:
+    - ansible.builtin.import_tasks: tasks/external-secrets.yaml
+
     # --- OpenShift GitOps Operator ---
     - name: Create openshift-gitops-operator namespace
       kubernetes.core.k8s:
@@ -48,34 +51,37 @@
       delay: 10
 
     # --- OpenShift GitOps Instance ---
-    - name: Create openshift-gitops namespace
-      kubernetes.core.k8s:
-        state: present
-        definition:
-          apiVersion: v1
-          kind: Namespace
-          metadata:
-            name: openshift-gitops
-
     - name: Apply ClusterRole for Argo CD
       kubernetes.core.k8s:
         state: present
         src: "{{ playbook_dir }}/../components/openshift-gitops/instance/manifests/cluster-role.yaml"
 
-    - name: Apply cluster-admins group
+    - name: Apply the Argo CD instance with direct OIDC
+      vars:
+        argocd_base: "{{ lookup('ansible.builtin.file', playbook_dir ~ '/../components/openshift-gitops/instance/manifests/argocd.yaml') | from_yaml }}"
+        oidc_settings:
+          name: "{{ argocd_oidc.provider_name }}"
+          issuer: "{{ argocd_oidc.issuer }}"
+          clientID: "{{ argocd_oidc.client_id }}"
+          clientSecret: "$software-factory-argocd-oidc:clientSecret"
+          requestedScopes: "{{ argocd_oidc.requested_scopes | default(['openid', 'profile', 'email']) }}"
+          requestedIDTokenClaims: "{{ argocd_oidc.requested_id_token_claims | default({}) }}"
+        argocd_overrides:
+          spec:
+            sso: null
+            oidcConfig: "{{ oidc_settings | to_nice_yaml(indent=2, sort_keys=false) }}"
+            server:
+              host: "{{ argocd_oidc.host }}"
+            rbac:
+              policy: |
+                {{ argocd_base.spec.rbac.policy | trim }}
+                {% for group in argocd_oidc_admin_groups | unique %}
+                g, {{ group | trim }}, role:admin
+                {% endfor %}
       kubernetes.core.k8s:
         state: present
-        src: "{{ playbook_dir }}/../components/openshift-gitops/instance/manifests/cluster-admins-group.yaml"
-
-    - name: Apply ClusterRoleBinding for cluster-admins group
-      kubernetes.core.k8s:
-        state: present
-        src: "{{ playbook_dir }}/../components/openshift-gitops/instance/manifests/cluster-role-binding.yaml"
-
-    - name: Apply ArgoCD instance
-      kubernetes.core.k8s:
-        state: present
-        src: "{{ playbook_dir }}/../components/openshift-gitops/instance/manifests/argocd.yaml"
+        merge_type: [merge]
+        definition: "{{ argocd_base | combine(argocd_overrides, recursive=true) }}"
 
     - name: Wait for ArgoCD instance to be ready
       kubernetes.core.k8s_info:
@@ -87,6 +93,19 @@
       until:
         - argocd_result.resources | length > 0
         - argocd_result.resources[0].status.phase | default('') == 'Available'
+      retries: 30
+      delay: 10
+
+    - name: Verify the Argo CD Route matches the registered callback host
+      kubernetes.core.k8s_info:
+        api_version: route.openshift.io/v1
+        kind: Route
+        name: software-factory-argocd-server
+        namespace: openshift-gitops
+      register: argocd_route
+      until:
+        - argocd_route.resources | length == 1
+        - argocd_route.resources[0].spec.host == argocd_oidc.host
       retries: 30
       delay: 10
 
@@ -117,7 +136,19 @@
             destination:
               server: https://kubernetes.default.svc
               namespace: openshift-gitops
+            # Bootstrap supplies the cluster's identity provider and policy.
+            ignoreDifferences:
+              - group: argoproj.io
+                kind: ArgoCD
+                name: software-factory-argocd
+                namespace: openshift-gitops
+                jsonPointers:
+                  - /spec/oidcConfig
+                  - /spec/rbac/policy
+                  - /spec/server/host
             syncPolicy:
+              syncOptions:
+                - RespectIgnoreDifferences=true
               automated:
                 selfHeal: true
                 prune: true
@@ -165,14 +196,6 @@
                 prune: true
 
     # --- Output ---
-    - name: Get Argo CD server Route
-      kubernetes.core.k8s_info:
-        api_version: route.openshift.io/v1
-        kind: Route
-        name: software-factory-argocd-server
-        namespace: openshift-gitops
-      register: argocd_route
-
     - name: Print Argo CD URL
       ansible.builtin.debug:
         msg: "Argo CD is available at: https://{{ argocd_route.resources[0].spec.host }}"

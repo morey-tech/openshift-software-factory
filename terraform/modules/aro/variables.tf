@@ -118,3 +118,11 @@ variable "aro" {
     error_message = "aro.pull_secret_key_vault_secret_name must be 1-127 alphanumeric characters or hyphens."
   }
 }
+variable "oidc_web_redirects" {
+  description = "Additional Entra Web callbacks. Host labels are relative to the cluster's apps domain."
+  type = map(object({
+    host = string
+    path = string
+  }))
+  default = {}
+}

@@ -117,6 +117,13 @@ mock_provider "azuread" {
 }
 
 variables {
+  oidc_web_redirects = {
+    argocd = {
+      host = "software-factory-argocd-server-openshift-gitops"
+      path = "/auth/callback"
+    }
+  }
+
   cluster = {
     name           = "test-cluster"
     region         = "canadacentral"
@@ -155,6 +162,11 @@ run "create_baseline" {
   assert {
     condition     = output.console_url == "https://console.apps.test.example"
     error_message = "New clusters must get endpoints from the creation response."
+  }
+
+  assert {
+    condition     = contains(output.entra_web_redirect_uris, "https://software-factory-argocd-server-openshift-gitops.apps.aro.test.test.example/auth/callback")
+    error_message = "Register the Argo CD callback in the cluster's apps domain."
   }
 
   assert {
@@ -210,6 +222,11 @@ run "control_plane_upgrade_keeps_authentication_inputs_known" {
   assert {
     condition     = contains(output.entra_web_redirect_uris, "https://console.apps.test.example/auth/callback")
     error_message = "A control-plane version change must preserve known console redirect URIs."
+  }
+
+  assert {
+    condition     = contains(output.entra_web_redirect_uris, "https://${output.oidc_web_hosts.argocd}/auth/callback")
+    error_message = "A control-plane version change must preserve the known Argo CD redirect URI."
   }
 
   assert {

@@ -12,3 +12,4 @@
   - [Persistent workspace home in Dev Spaces](decisions/0037-use-dev-spaces-persistent-workspace-home.md)
   - [Separate Terraform state for each cluster](decisions/0038-isolate-terraform-state-per-cluster.md)
   - [Ansible target selection by cluster profile](decisions/0039-select-ansible-targets-by-cluster-profile.md)
+  - [Direct OIDC for the factory Argo CD instance](decisions/0040-bootstrap-argocd-with-direct-oidc.md)

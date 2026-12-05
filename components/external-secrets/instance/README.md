@@ -1,8 +1,8 @@
 # external-secrets — instance
 
-This folder is managed by the `instances` ApplicationSet.
+Ansible configures the External Secrets operand and renders the cluster's
+OIDC store and ExternalSecret from the profile settings. The store is scoped
+to the `openshift-gitops` namespace. External Secrets owns the resulting
+`software-factory-argocd-oidc` Secret and refreshes it hourly.
 
-## Contents
-
-- `config.json` — declares the Argo CD Application name and target namespace
-- `*.yaml` — Kubernetes manifests for this component's instance
+[External Secrets bootstrap tasks](../../../ansible/tasks/external-secrets.yaml)

@@ -13,6 +13,12 @@ variable "console_url" {
   type        = string
 }
 
+variable "additional_web_redirect_uris" {
+  description = "Additional Web callbacks registered on the cluster's Entra application."
+  type        = list(string)
+  default     = []
+}
+
 variable "tenant_id" {
   description = "Entra tenant ID for the OIDC issuer URL."
   type        = string

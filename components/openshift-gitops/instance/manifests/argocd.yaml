@@ -81,11 +81,10 @@ spec:
       apiKey: true
       tokenLifetime: "0"  # non-expiring
 
-  # See docs/decisions/0006-cluster-admins-group-for-argocd-rbac.md
+  # Bootstrap adds role mappings for the cluster's OIDC administrator groups.
   rbac:
     defaultPolicy: ""
     policy: |
-      g, cluster-admins, role:admin
       p, role:admin, exec, create, */*, allow
       p, rhdh, applications, get, */*, allow
       p, rhdh, projects, get, */*, allow
@@ -125,16 +124,5 @@ spec:
       enabled: true
     service:
       type: ""
-  sso:
-    dex:
-      openShiftOAuth: true
-      resources:
-        limits:
-          # cpu: 500m
-          memory: 256Mi
-        requests:
-          cpu: 250m
-          memory: 128Mi
-    provider: dex
   tls:
     ca: {}

@@ -4,7 +4,10 @@ locals {
 
   console_callback = "${trimsuffix(var.console_url, "/")}/auth/callback"
 
-  web_redirect_uris = [local.console_callback, "http://localhost:8000/"]
+  web_redirect_uris = distinct(concat(
+    [local.console_callback, "http://localhost:8000/"],
+    var.additional_web_redirect_uris,
+  ))
 
   public_client_redirect_uris = ["http://localhost"]
 }

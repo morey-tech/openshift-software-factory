@@ -9,8 +9,6 @@ This instance is bootstrapped by Ansible and reconciled by the standalone `opens
 | `config.json` | Records the `openshift-gitops` namespace and marks the instance as standalone so Ansible can seed its Application directly |
 | `manifests/argocd.yaml` | ArgoCD CR (`software-factory-argocd`) — customized instance configuration |
 | `manifests/cluster-role.yaml` | ClusterRole granting Argo CD full cluster management and pod exec access |
-| `manifests/cluster-admins-group.yaml` | OpenShift Group with `admin` user for ArgoCD RBAC |
-| `manifests/cluster-role-binding.yaml` | ClusterRoleBinding granting `cluster-admins` group the `cluster-admin` role |
 
 ## ArgoCD Instance Configuration
 
@@ -18,13 +16,18 @@ The `software-factory-argocd` instance is configured with:
 
 - **Aggregated ClusterRoles:** enabled — permissions managed via label-based aggregation
 - **Kustomize:** Helm support enabled (`--enable-helm`)
-- **SSO:** Dex with OpenShift OAuth integration
-- **RBAC:** `cluster-admins` group mapped to `role:admin`, exec allowed for admins
+- **SSO:** Direct OIDC configured by Ansible from the selected cluster's identity provider settings
+- **RBAC:** OIDC group claims mapped to `role:admin`, with exec allowed for admins
 - **Web terminal:** Pod exec enabled (`bash`, `sh`)
 - **Route:** Server route enabled for external access
 - **Developer Hub access:** The `rhdh` local user can read application and project status
 - **HA:** Disabled (single instance)
 - **Monitoring/Prometheus/Grafana:** Disabled
+
+The standalone Application preserves the OIDC configuration, Route hostname,
+and group policy supplied by Ansible during sync. External Secrets Operator
+synchronizes the referenced OIDC client Secret into `openshift-gitops`.
+[Bootstrap guide](../../../ansible/README.md)
 
 ## Why `software-factory-argocd`?
 

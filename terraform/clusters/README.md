@@ -24,8 +24,9 @@ Use separate profiles and distinct cluster names for management, workload,
 and replacement clusters. For example, `management`, `workload-blue`, and
 `workload-green` can each be planned or upgraded independently.
 
-The profile directory also holds local state, provider data, kubeconfig, and
-optional jump box keys. Git ignores operator profiles and generated artifacts.
+The profile directory also holds local state, provider data, kubeconfig,
+exported Argo CD OIDC settings, and optional jump box keys. Git ignores
+operator profiles and generated artifacts.
 Saved plans and state can contain credentials.
 
 [Provision and prepare ARO](../modules/aro/README.md)

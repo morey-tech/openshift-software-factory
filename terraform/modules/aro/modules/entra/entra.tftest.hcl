@@ -54,3 +54,23 @@ run "registers_console_and_cli_callbacks" {
     error_message = "externalAuths AzAPI type must use 2026-06-30-preview."
   }
 }
+
+run "registers_additional_web_callbacks" {
+  command = plan
+
+  variables {
+    additional_web_redirect_uris = [
+      "https://software-factory-argocd-server-openshift-gitops.apps.aro.test-cluster.3lzd.uksouth.aroapp-hcp.io/auth/callback",
+      "http://localhost:8000/",
+    ]
+  }
+
+  assert {
+    condition = toset(azuread_application.this.web[0].redirect_uris) == toset([
+      "https://console-openshift-console.apps.aro.test-cluster.3lzd.uksouth.aroapp-hcp.io/auth/callback",
+      "https://software-factory-argocd-server-openshift-gitops.apps.aro.test-cluster.3lzd.uksouth.aroapp-hcp.io/auth/callback",
+      "http://localhost:8000/",
+    ])
+    error_message = "Application callbacks must augment the existing console and CLI redirects."
+  }
+}

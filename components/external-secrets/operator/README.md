@@ -1,8 +1,8 @@
 # external-secrets — operator
 
-This folder is managed by the `operators` ApplicationSet.
+Ansible applies the operator manifests before starting Argo CD.
 
 ## Contents
 
-- `config.json` — declares the Argo CD Application name and target namespace
-- `*.yaml` — Kubernetes manifests for this component's operator
+- `manifests/operator.yaml` declares the operator namespace, OperatorGroup,
+  and Red Hat OperatorHub Subscription.

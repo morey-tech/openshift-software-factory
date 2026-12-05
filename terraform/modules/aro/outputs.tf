@@ -126,22 +126,22 @@ output "dns_base_domain_prefix" {
 
 output "entra_client_id" {
   description = "Entra application (client) ID when enable_external_auth is true."
-  value       = var.aro.enable_external_auth ? module.entra[0].client_id : null
+  value       = var.cluster.enable_external_auth ? module.entra[0].client_id : null
 }
 
 output "entra_issuer_url" {
   description = "OIDC issuer URL when enable_external_auth is true."
-  value       = var.aro.enable_external_auth ? module.entra[0].issuer_url : null
+  value       = var.cluster.enable_external_auth ? module.entra[0].issuer_url : null
 }
 
 output "entra_client_secret_name" {
   description = "Key Vault secret name for the Entra confidential client secret. Value is never exported."
-  value       = var.aro.enable_external_auth ? module.entra[0].client_secret_key_vault_secret_name : null
+  value       = var.cluster.enable_external_auth ? module.entra[0].client_secret_key_vault_secret_name : null
 }
 
 output "entra_web_redirect_uris" {
   description = "Web redirect URIs Terraform registers on the Entra app."
-  value       = var.aro.enable_external_auth ? module.entra[0].web_redirect_uris : []
+  value       = var.cluster.enable_external_auth ? module.entra[0].web_redirect_uris : []
 }
 
 output "cluster_version" {
@@ -149,7 +149,7 @@ output "cluster_version" {
 }
 
 output "cluster_channel" {
-  value = var.aro.cluster_channel
+  value = var.cluster.release_channel
 }
 
 output "node_pool_name" {
@@ -162,7 +162,7 @@ output "node_pool_version" {
 }
 
 output "node_pool_channel" {
-  value = var.aro.node_pool_channel
+  value = var.cluster.worker_release_channel
 }
 
 output "node_pools" {
@@ -174,7 +174,7 @@ output "node_pools" {
       min_replicas      = p.min_replicas
       max_replicas      = p.max_replicas
       version           = coalesce(p.version, var.cluster.worker_version)
-      channel           = coalesce(p.channel, var.aro.node_pool_channel)
+      channel           = coalesce(p.channel, var.cluster.worker_release_channel)
       availability_zone = p.availability_zone
       subnet_id         = p.subnet_id
       labels            = p.labels
@@ -192,15 +192,15 @@ output "ingress_visibility" {
 }
 
 output "jump_public_ip" {
-  value = var.aro.enable_jumpbox ? module.jumpbox[0].public_ip : null
+  value = var.cluster.enable_bastion ? module.jumpbox[0].public_ip : null
 }
 
 output "jump_ssh_user" {
-  value = var.aro.enable_jumpbox ? module.jumpbox[0].ssh_user : null
+  value = var.cluster.enable_bastion ? module.jumpbox[0].ssh_user : null
 }
 
 output "jump_sshuttle_command" {
-  value = var.aro.enable_jumpbox ? module.jumpbox[0].sshuttle_command : null
+  value = var.cluster.enable_bastion ? module.jumpbox[0].sshuttle_command : null
 }
 
 output "vnet_name" {
@@ -220,7 +220,7 @@ output "address_prefix" {
 }
 
 output "jump_subnet_prefix" {
-  description = "Jump subnet CIDR from tfvars (reserved even when enable_jumpbox is false)."
+  description = "Subnet CIDR reserved for an Azure jump box."
   value       = var.aro.jump_subnet_prefix
 }
 

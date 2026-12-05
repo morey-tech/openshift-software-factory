@@ -76,16 +76,16 @@ run "jumpbox_enabled" {
   command = plan
 
   variables {
-    aro = {
-      enable_jumpbox         = true
-      jump_ssh_source_prefix = "203.0.113.10/32"
-      jump_ssh_public_key    = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIB9ZPmSkVDQJ1HKpG4edUDTVSxf5OMQmRlk3uwkJ0zd/ test"
-    }
+    cluster = merge(var.cluster, {
+      enable_bastion          = true
+      bastion_ssh_source_cidr = "203.0.113.10/32"
+      bastion_ssh_public_key  = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIB9ZPmSkVDQJ1HKpG4edUDTVSxf5OMQmRlk3uwkJ0zd/ test"
+    })
   }
 
   assert {
     condition     = length(module.jumpbox) == 1
-    error_message = "Jump box module must be created when enable_jumpbox is true."
+    error_message = "ARO must provision a jump box when the bastion is enabled."
   }
 
   assert {
@@ -100,7 +100,7 @@ run "jumpbox_enabled" {
 
   assert {
     condition     = contains(module.jumpbox[0].nsg_ssh_source_prefixes, "203.0.113.10/32")
-    error_message = "Jump NSG must allow SSH 22 from jump_ssh_source_prefix."
+    error_message = "Jump NSG must allow SSH from the configured bastion CIDR."
   }
 }
 
@@ -108,10 +108,10 @@ run "jumpbox_requires_source_prefix" {
   command = plan
 
   variables {
-    aro = {
-      enable_jumpbox      = true
-      jump_ssh_public_key = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIB9ZPmSkVDQJ1HKpG4edUDTVSxf5OMQmRlk3uwkJ0zd/ test"
-    }
+    cluster = merge(var.cluster, {
+      enable_bastion         = true
+      bastion_ssh_public_key = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIB9ZPmSkVDQJ1HKpG4edUDTVSxf5OMQmRlk3uwkJ0zd/ test"
+    })
   }
 
   expect_failures = [
@@ -123,10 +123,10 @@ run "jumpbox_requires_public_key" {
   command = plan
 
   variables {
-    aro = {
-      enable_jumpbox         = true
-      jump_ssh_source_prefix = "203.0.113.10/32"
-    }
+    cluster = merge(var.cluster, {
+      enable_bastion          = true
+      bastion_ssh_source_cidr = "203.0.113.10/32"
+    })
   }
 
   expect_failures = [
@@ -147,9 +147,7 @@ run "entra_can_be_disabled" {
   command = plan
 
   variables {
-    aro = {
-      enable_external_auth = false
-    }
+    cluster = merge(var.cluster, { enable_external_auth = false })
   }
 
   assert {

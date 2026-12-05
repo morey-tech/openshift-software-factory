@@ -1,10 +1,10 @@
 locals {
   node_pools = {
     for name, pool in var.cluster.worker_pools : name => merge(
-      { channel = null, subnet_id = null },
+      { subnet_id = null },
       try(var.aro.worker_pools[name], {}),
       pool,
-      { vm_size = pool.instance_type }
+      { vm_size = pool.instance_type, channel = pool.release_channel }
     )
   }
 }
@@ -35,7 +35,7 @@ module "identities" {
   nsg_id                            = module.network.nsg_id
   subnet_id                         = module.network.worker_subnet_id
   tags                              = var.cluster.tags
-  pull_secret_content               = length(trimspace(var.aro.pull_secret_path)) > 0 ? file(var.aro.pull_secret_path) : ""
+  pull_secret_content               = length(trimspace(var.cluster.pull_secret_path)) > 0 ? file(var.cluster.pull_secret_path) : ""
   pull_secret_key_vault_secret_name = var.aro.pull_secret_key_vault_secret_name
 }
 
@@ -59,7 +59,7 @@ module "cluster" {
   data_plane_operators         = module.identities.data_plane_operators
   cluster_identity_ids         = module.identities.cluster_identity_ids
   cluster_version              = var.cluster.version
-  cluster_channel              = var.aro.cluster_channel
+  cluster_channel              = var.cluster.release_channel
   api_visibility               = var.cluster.api_visibility
   ingress_visibility           = var.cluster.ingress_visibility
   outbound_type                = var.aro.outbound_type
@@ -69,13 +69,13 @@ module "cluster" {
   service_cidr                 = var.cluster.service_cidr
   host_prefix                  = var.cluster.host_prefix
   node_pool_version            = var.cluster.worker_version
-  node_pool_channel            = var.aro.node_pool_channel
+  node_pool_channel            = var.cluster.worker_release_channel
   node_pools                   = local.node_pools
   tags                         = var.cluster.tags
 }
 
 module "entra" {
-  count  = var.aro.enable_external_auth ? 1 : 0
+  count  = var.cluster.enable_external_auth ? 1 : 0
   source = "./modules/entra"
 
   cluster_name = var.cluster.name

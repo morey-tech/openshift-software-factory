@@ -5,9 +5,11 @@ planes. Its internal modules provision networking, cluster operators'
 managed identities, Key Vault, the hosted control plane and worker pools,
 Entra authentication, and an optional jump box.
 
-`cluster` describes common OpenShift settings, including the name, region,
-versions, visibility, and worker pools. `aro` adds Azure configuration. Both
-interfaces are defined in [variables.tf](variables.tf). The calling root
+`cluster` describes common OpenShift settings, including release channels,
+worker pools, bastion access, external authentication, and the pull-secret
+file. The module maps those inputs to ARO channel groups, an Azure jump VM,
+Entra, and Key Vault. The optional `aro` object adds Azure-specific details.
+Both interfaces are defined in [variables.tf](variables.tf). The calling root
 configures providers and the state backend. The software factory's
 [ARO root](../../aro/root/) passes in one cluster profile at a time.
 

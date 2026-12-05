@@ -1,5 +1,5 @@
 module "aro" {
   source  = "../../modules/aro"
-  cluster = var.cluster
-  aro     = merge(var.aro, { for name, value in var.operator_inputs : name => value if value != null })
+  cluster = merge(var.cluster, { for name, value in var.operator_inputs : name => value if value != null })
+  aro     = var.aro
 }

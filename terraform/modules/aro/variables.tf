@@ -2,22 +2,31 @@ variable "cluster" {
   description = "OpenShift cluster settings shared by provisioning profiles."
   nullable    = false
   type = object({
-    name               = string
-    region             = string
-    version            = optional(string, "4.22")
-    worker_version     = optional(string, "4.22.9")
-    api_visibility     = optional(string, "Public")
-    ingress_visibility = optional(string, "Public")
-    pod_cidr           = optional(string, "10.128.0.0/14")
-    service_cidr       = optional(string, "172.30.0.0/16")
-    host_prefix        = optional(number, 23)
-    tags               = optional(map(string), {})
+    name                         = string
+    region                       = string
+    version                      = optional(string, "4.22")
+    worker_version               = optional(string, "4.22.9")
+    release_channel              = optional(string, "stable")
+    worker_release_channel       = optional(string, "stable")
+    api_visibility               = optional(string, "Public")
+    ingress_visibility           = optional(string, "Public")
+    enable_external_auth         = optional(bool, true)
+    pull_secret_path             = optional(string, "")
+    enable_bastion               = optional(bool, false)
+    bastion_ssh_source_cidr      = optional(string, "")
+    bastion_ssh_public_key       = optional(string, "")
+    bastion_ssh_private_key_path = optional(string, "clusters/default/jump")
+    pod_cidr                     = optional(string, "10.128.0.0/14")
+    service_cidr                 = optional(string, "172.30.0.0/16")
+    host_prefix                  = optional(number, 23)
+    tags                         = optional(map(string), {})
     worker_pools = optional(map(object({
       instance_type     = string
       replicas          = optional(number, 2)
       min_replicas      = optional(number)
       max_replicas      = optional(number)
       version           = optional(string)
+      release_channel   = optional(string)
       availability_zone = optional(string)
       labels            = optional(map(string), {})
       taints = optional(list(object({
@@ -43,6 +52,11 @@ variable "cluster" {
     condition     = contains(["Public", "Private", "Disabled"], var.cluster.ingress_visibility)
     error_message = "cluster.ingress_visibility must be Public, Private, or Disabled."
   }
+
+  validation {
+    condition     = trimspace(var.cluster.pull_secret_path) == "" || try(fileexists(var.cluster.pull_secret_path), false)
+    error_message = "cluster.pull_secret_path must be an existing file or empty."
+  }
 }
 
 variable "aro" {
@@ -62,21 +76,12 @@ variable "aro" {
     jump_subnet_prefix                = optional(string, "10.0.2.0/28")
     netapp_subnet_prefix              = optional(string, "10.0.3.0/24")
     route_server_subnet_prefix        = optional(string, "10.0.4.0/26")
-    enable_jumpbox                    = optional(bool, false)
-    jump_ssh_source_prefix            = optional(string, "")
-    jump_ssh_public_key               = optional(string, "")
-    jump_ssh_private_key_path         = optional(string, "clusters/default/jump")
-    cluster_channel                   = optional(string, "stable")
-    node_pool_channel                 = optional(string, "stable")
     outbound_type                     = optional(string, "LoadBalancer")
     cluster_image_registry_state      = optional(string, "Enabled")
     vault_visibility                  = optional(string, "Public")
-    pull_secret_path                  = optional(string, "")
     pull_secret_key_vault_secret_name = optional(string, "redhat-pull-secret")
-    enable_external_auth              = optional(bool, true)
 
     worker_pools = optional(map(object({
-      channel                   = optional(string)
       disk_size_gib             = optional(number)
       disk_storage_account_type = optional(string)
       disk_type                 = optional(string)
@@ -106,11 +111,6 @@ variable "aro" {
   validation {
     condition     = contains(["Public", "Private"], var.aro.vault_visibility)
     error_message = "aro.vault_visibility must be Public or Private."
-  }
-
-  validation {
-    condition     = trimspace(var.aro.pull_secret_path) == "" || try(fileexists(var.aro.pull_secret_path), false)
-    error_message = "aro.pull_secret_path must be an existing file or empty."
   }
 
   validation {

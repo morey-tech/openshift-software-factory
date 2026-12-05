@@ -5,7 +5,6 @@
 /aro/clusters/
 *.tfvars
 !/clusters/aro-public/terraform.tfvars
-!/clusters/aro-public/aro.tfvars
 .terraform/
 *.tfstate
 *.tfstate.*

@@ -38,13 +38,14 @@ configures providers and calls the reusable module for one cluster. The
 top-level Makefile selects that root, isolates Terraform's metadata and
 state, and passes the selected profile to each operation.
 
-The common settings cover the cluster name, region, OpenShift versions, API
-and ingress visibility, and worker pools. Registered platforms interpret
-region, release, instance type, and availability zone values. An optional
-platform-specific variable file holds details with no useful common
-expression. ARO is the first implementation. A future ROSA root under
-`terraform/rosa/root/` will call `terraform/modules/rosa/` and map the same
-common inputs to AWS and ROSA settings.
+The common `cluster` settings cover the name, region, OpenShift versions
+and release channels, worker pools, API and ingress visibility, bastion
+access, external authentication, and the pull-secret file. Platform modules
+translate these settings into their provider's terminology and resources.
+Settings specific to a provider can go in an optional provider object in the
+same `terraform.tfvars`. ARO is the first implementation. A future ROSA
+root under `terraform/rosa/root/` will call `terraform/modules/rosa/` and
+map the same common inputs to AWS and ROSA settings.
 
 Use a new profile to create a replacement cluster alongside the old one.
 Prepare and bootstrap it, validate factory workloads, and cut over consumers

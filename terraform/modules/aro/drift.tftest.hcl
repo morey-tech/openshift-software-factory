@@ -87,7 +87,9 @@ mock_provider "azapi" {
     defaults = {
       output = {
         enabled = [
+          { name = "4.20.45", channelGroup = "candidate" },
           { name = "4.20.46", channelGroup = "stable" },
+          { name = "4.20.47", channelGroup = "fast" },
           { name = "4.21.42", channelGroup = "stable" },
         ]
       }
@@ -167,6 +169,30 @@ run "create_baseline" {
 
 run "baseline_is_stable" {
   command = plan
+}
+
+run "common_release_channels_map_to_aro_channel_groups" {
+  command = plan
+
+  variables {
+    cluster = merge(var.cluster, {
+      release_channel        = "candidate"
+      worker_release_channel = "fast"
+      worker_version         = "4.20.47"
+      worker_pools = merge(var.cluster.worker_pools, {
+        np-2 = {
+          instance_type   = "Standard_D4s_v6"
+          version         = "4.20.46"
+          release_channel = "stable"
+        }
+      })
+    })
+  }
+
+  assert {
+    condition     = output.cluster_channel == "candidate" && output.node_pools["np-1"].channel == "fast" && output.node_pools["np-2"].channel == "stable"
+    error_message = "ARO must map the common control-plane channel, worker channel, and per-pool override."
+  }
 }
 
 run "control_plane_upgrade_keeps_authentication_inputs_known" {

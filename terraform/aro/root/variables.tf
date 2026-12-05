@@ -9,12 +9,12 @@ variable "aro" {
 }
 
 variable "operator_inputs" {
-  description = "Local credential file and jump box inputs supplied by Make."
+  description = "Local pull-secret and bastion inputs supplied by Make."
   type = object({
-    pull_secret_path          = optional(string)
-    jump_ssh_public_key       = optional(string)
-    jump_ssh_private_key_path = optional(string)
-    jump_ssh_source_prefix    = optional(string)
+    pull_secret_path             = optional(string)
+    bastion_ssh_public_key       = optional(string)
+    bastion_ssh_private_key_path = optional(string)
+    bastion_ssh_source_cidr      = optional(string)
   })
   default = {}
 }

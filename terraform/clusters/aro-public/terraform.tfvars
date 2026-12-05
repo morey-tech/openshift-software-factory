@@ -1,10 +1,15 @@
 cluster = {
-  name               = "my-cluster"
-  region             = "uksouth"
-  version            = "4.22"
-  worker_version     = "4.22.9"
-  api_visibility     = "Public"
-  ingress_visibility = "Public"
+  name                   = "my-cluster"
+  region                 = "uksouth"
+  version                = "4.22"
+  worker_version         = "4.22.9"
+  release_channel        = "stable"
+  worker_release_channel = "stable"
+  api_visibility         = "Public"
+  ingress_visibility     = "Public"
+  enable_bastion         = false
+  enable_external_auth   = true
+  # pull_secret_path = "/absolute/path/to/pull-secret.txt"
 
   worker_pools = {
     np-1 = {

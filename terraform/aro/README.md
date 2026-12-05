@@ -16,14 +16,14 @@ Copy the example and set up the Azure tooling from the repository root.
 
 ```bash
 mkdir terraform/clusters/my-cluster &&
-  cp terraform/clusters/aro-public/{platform,terraform.tfvars,aro.tfvars} terraform/clusters/my-cluster/
+  cp terraform/clusters/aro-public/{platform,terraform.tfvars} terraform/clusters/my-cluster/
 make -C terraform setup
 ```
 
 Set the cluster name, region, versions, and worker pools in the profile's
-`terraform.tfvars`. Set optional Azure overrides in `aro.tfvars`. If you
-change the VNet or subnet ranges, set compatible `netapp_subnet_prefix` and
-`route_server_subnet_prefix` values inside `aro`.
+`terraform.tfvars`. Put optional Azure settings in that file's `aro` object.
+If you change the VNet or subnet ranges, set compatible
+`netapp_subnet_prefix` and `route_server_subnet_prefix` values inside `aro`.
 [Cluster profiles](../clusters/README.md)
 
 ```bash
@@ -76,14 +76,14 @@ PULL_SECRET_PATH=/absolute/path/to/pull-secret.txt \
 ```
 
 The pull-secret target can also read the credential from the cluster's Key
-Vault. To store it during provisioning, set `aro.pull_secret_path` in the
-profile's `aro.tfvars`, or pass `PULL_SECRET_PATH` to plan and apply. Use an
-absolute path for the secret file.
+Vault. To store it during provisioning, set `cluster.pull_secret_path` in
+the profile's `terraform.tfvars` or pass `PULL_SECRET_PATH` to plan and
+apply. A relative path in `terraform.tfvars` resolves from `terraform/aro/root/`.
 
 For a private API, establish network and DNS access from the workstation
 that runs cluster preparation and Ansible. The optional jump box uses
 `jump-key` to generate a profile-local SSH key and `sshuttle.connect` to
-access the VNet. Set `aro.enable_jumpbox` and `aro.jump_ssh_source_prefix`
+access the VNet. Set `cluster.enable_bastion` and `cluster.bastion_ssh_source_cidr`
 before planning the jump box.
 
 Once the API, ingress, and operator pull access are ready, continue with the

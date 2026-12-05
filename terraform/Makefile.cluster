@@ -4,12 +4,10 @@ ROOT_DIR := $(abspath $(dir $(lastword $(MAKEFILE_LIST))))
 CLUSTER_DIR := $(ROOT_DIR)/clusters/$(CLUSTER_PROFILE)
 TF_DIR := $(ROOT_DIR)/$(PLATFORM)/root
 TF_STATE := $(CLUSTER_DIR)/infrastructure.tfstate
-TF_VAR_FILES := -var-file="$(CLUSTER_DIR)/terraform.tfvars" $(if $(wildcard $(CLUSTER_DIR)/$(PLATFORM).tfvars),-var-file="$(CLUSTER_DIR)/$(PLATFORM).tfvars")
 
 export CLUSTER_DIR TF_DIR
 export CLUSTER := $(CLUSTER_PROFILE)
 export TFVARS := $(CLUSTER_DIR)/terraform.tfvars
-export PLATFORM_TFVARS := $(CLUSTER_DIR)/$(PLATFORM).tfvars
 export TF_DATA_DIR := $(CLUSTER_DIR)/.terraform
 export TF_WORKSPACE := default
 
@@ -22,6 +20,6 @@ init: check-profile
 	terraform -chdir="$(TF_DIR)" init -reconfigure -input=false -backend-config="path=$(TF_STATE)"
 
 plan apply: init
-	@set -e; $(prepare_inputs) terraform -chdir="$(TF_DIR)" $@ $(TF_VAR_FILES)
+	@set -e; $(prepare_inputs) terraform -chdir="$(TF_DIR)" $@ -var-file="$(TFVARS)"
 
 include $(ROOT_DIR)/$(PLATFORM)/Makefile.cluster

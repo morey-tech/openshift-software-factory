@@ -4,17 +4,21 @@ Copy the ARO example to provision a cluster.
 
 ```bash
 mkdir terraform/clusters/my-cluster &&
-  cp terraform/clusters/aro-public/{platform,terraform.tfvars,aro.tfvars} terraform/clusters/my-cluster/
+  cp terraform/clusters/aro-public/{platform,terraform.tfvars} terraform/clusters/my-cluster/
 ```
 
 - `platform` selects the provisioning module. The supported value is `aro`.
-- `terraform.tfvars` describes the cluster using common fields. Set the
-  OpenShift name, region, control-plane and worker versions, visibility, and
-  worker pools. Each platform supplies the valid region, version, instance
-  type, and zone values for those fields.
-- `aro.tfvars` is optional. It contains Azure resource naming, networking,
-  channels, and access settings. Azure settings for a specific worker pool
-  go in `aro.worker_pools` under the matching common pool name.
+- `terraform.tfvars` holds all settings for the profile. The common
+  `cluster` object covers the name, region, OpenShift versions and release
+  channels, visibility, worker pools, bastion, external authentication,
+  and pull-secret file. Each platform module maps these inputs to its
+  infrastructure and validates platform-specific values.
+- Optional Azure settings such as explicit resource group names and
+  additional subnet reservations go in an `aro` object in the same file.
+
+Set `cluster.release_channel` for the control plane and
+`cluster.worker_release_channel` for the workers. A worker pool can set its
+own `release_channel`.
 
 Use separate profiles and distinct cluster names for management, workload,
 and replacement clusters. For example, `management`, `workload-blue`, and

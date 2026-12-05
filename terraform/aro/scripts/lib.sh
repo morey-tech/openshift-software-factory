@@ -7,7 +7,6 @@ TF_DIR="${TF_DIR:-${ROOT_DIR}/root}"
 CLUSTER="${CLUSTER:-aro-public}"
 TFVARS="${TFVARS:-${ROOT_DIR}/../clusters/${CLUSTER}/terraform.tfvars}"
 CLUSTER_DIR="${CLUSTER_DIR:-$(dirname "${TFVARS}")}"
-PLATFORM_TFVARS="${PLATFORM_TFVARS:-${CLUSTER_DIR}/aro.tfvars}"
 export TF_DATA_DIR="${TF_DATA_DIR:-${CLUSTER_DIR}/.terraform}"
 
 log() {
@@ -35,23 +34,15 @@ expand_home_path() {
 # Read simple scalar assignments from the profile when there is no state yet.
 tfvars_get() {
   local key="$1"
-  local file val
-  for file in "${PLATFORM_TFVARS}" "${TFVARS}"; do
-    [[ -f "${file}" ]] || continue
-    val="$(awk -v k="${key}" '
+  [[ -f "${TFVARS}" ]] || return 1
+  awk -v k="${key}" '
     $1 == k && $2 == "=" {
       val = $3
       gsub(/^"|"$/, "", val)
       print val
       exit
     }
-    ' "${file}")"
-    if [[ -n "${val}" ]]; then
-      printf '%s\n' "${val}"
-      return
-    fi
-  done
-  return 1
+  ' "${TFVARS}"
 }
 
 tf_output() {
@@ -139,8 +130,8 @@ ensure_kubeconfig_dir() {
 prepare_terraform_inputs() {
   require_cmd jq
   local pull_secret="${PULL_SECRET_PATH:-${TF_VAR_pull_secret_path:-}}"
-  local jump_public_key="${TF_VAR_jump_ssh_public_key:-}"
-  local jump_private_key_path="${TF_VAR_jump_ssh_private_key_path:-}"
+  local bastion_public_key="${TF_VAR_bastion_ssh_public_key:-${TF_VAR_jump_ssh_public_key:-}}"
+  local bastion_private_key_path="${TF_VAR_bastion_ssh_private_key_path:-${TF_VAR_jump_ssh_private_key_path:-}}"
 
   if [[ -n "${pull_secret}" ]]; then
     pull_secret="$(expand_home_path "${pull_secret}")"
@@ -148,15 +139,15 @@ prepare_terraform_inputs() {
     pull_secret="$(cd "$(dirname "${pull_secret}")" && pwd)/$(basename "${pull_secret}")"
   fi
   if [[ -f "${CLUSTER_DIR}/jump.pub" ]]; then
-    jump_public_key="$(cat "${CLUSTER_DIR}/jump.pub")"
-    jump_private_key_path="${CLUSTER_DIR}/jump"
+    bastion_public_key="$(cat "${CLUSTER_DIR}/jump.pub")"
+    bastion_private_key_path="${CLUSTER_DIR}/jump"
   fi
 
   TF_VAR_operator_inputs="$(jq -cn \
     --arg pull_secret_path "${pull_secret}" \
-    --arg jump_ssh_public_key "${jump_public_key}" \
-    --arg jump_ssh_private_key_path "${jump_private_key_path}" \
-    --arg jump_ssh_source_prefix "${TF_VAR_jump_ssh_source_prefix:-}" \
+    --arg bastion_ssh_public_key "${bastion_public_key}" \
+    --arg bastion_ssh_private_key_path "${bastion_private_key_path}" \
+    --arg bastion_ssh_source_cidr "${TF_VAR_bastion_ssh_source_cidr:-${TF_VAR_jump_ssh_source_prefix:-}}" \
     '$ARGS.named | with_entries(select(.value != ""))')"
   export TF_VAR_operator_inputs
 }

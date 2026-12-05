@@ -67,7 +67,8 @@ EOF
   [ "$status" -eq 0 ]
   [[ "$output" == *"-backend-config=path=$blue/infrastructure.tfstate"* ]]
   [[ "$output" == *"TF_DATA_DIR=$blue/.terraform TF_WORKSPACE=default"* ]]
-  [[ "$output" == *"-var-file=$blue/terraform.tfvars -var-file=$blue/aro.tfvars"* ]]
+  [[ "$output" == *"-var-file=$blue/terraform.tfvars"* ]]
+  [[ "$output" != *"-var-file=$blue/aro.tfvars"* ]]
   [[ "$output" != *"$green"* ]]
 
   run make -C "$terraform_dir" cluster.green.plan

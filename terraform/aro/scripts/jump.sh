@@ -42,7 +42,7 @@ require_jumpbox() {
   local ip
   ip="$(tf_output jump_public_ip || true)"
   if [[ -z "${ip}" || "${ip}" == "null" ]]; then
-    die "Jump box is not enabled (enable_jumpbox = true and make cluster.<profile>.apply). terraform output jump_public_ip is empty"
+    die "Set cluster.enable_bastion = true and apply the profile to provision a jump box."
   fi
   [[ -f "${JUMP_KEY_PATH}" ]] || die "Missing ${JUMP_KEY_PATH}. Run: make cluster.${CLUSTER}.jump-key"
 }

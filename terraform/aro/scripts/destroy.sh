@@ -49,11 +49,7 @@ wait_for_cluster_gone() {
 }
 
 run_terraform_destroy() {
-  local destroy_args=(-auto-approve -var-file="${TFVARS}")
-  if [[ -f "${PLATFORM_TFVARS}" ]]; then
-    destroy_args+=(-var-file="${PLATFORM_TFVARS}")
-  fi
-  terraform -chdir="${TF_DIR}" destroy "${destroy_args[@]}"
+  terraform -chdir="${TF_DIR}" destroy -auto-approve -var-file="${TFVARS}"
 }
 
 cmd_destroy() {

@@ -97,8 +97,10 @@ access the VNet. Set `cluster.enable_bastion` and `cluster.bastion_ssh_source_ci
 before planning the jump box.
 
 Once the API, ingress, and operator pull access are ready, continue with the
-factory's Ansible playbook. ARO HCP with external OIDC requires an alternative
-to the factory's current OpenShift OAuth and Group configuration.
+factory's Ansible playbook. Select the inventory host that matches the Terraform
+profile ID. Ansible reads the profile's kubeconfig by default. ARO HCP with
+external OIDC requires an alternative to the factory's current OpenShift OAuth
+and Group configuration.
 [Ansible bootstrap guide](../../../ansible/README.md)
 
 ## Retire a cluster

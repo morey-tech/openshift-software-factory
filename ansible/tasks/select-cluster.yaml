@@ -1,0 +1,26 @@
+---
+- name: Require an explicit cluster profile
+  ansible.builtin.assert:
+    that:
+      - ansible_play_hosts_all | length == 1
+      - ansible_limit | default('') == inventory_hostname
+    fail_msg: "Select one cluster by inventory name with --limit <profile>."
+
+- name: Check the selected cluster kubeconfig
+  ansible.builtin.stat:
+    path: "{{ cluster_kubeconfig }}"
+    follow: true
+    get_attributes: false
+    get_checksum: false
+    get_mime: false
+  register: cluster_kubeconfig_stat
+
+- name: Require a readable kubeconfig for the selected cluster
+  ansible.builtin.assert:
+    that:
+      - cluster_kubeconfig_stat.stat.isreg | default(false)
+      - cluster_kubeconfig_stat.stat.readable | default(false)
+    fail_msg: >-
+      {{ cluster_kubeconfig }} must be a readable kubeconfig for {{ inventory_hostname }}.
+      For an ARO profile, run make -C terraform cluster.{{ inventory_hostname }}.kubeconfig
+      from the repository root.

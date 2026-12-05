@@ -1,9 +1,11 @@
 ---
-status: accepted
+status: superseded by ADR-0039
 date: 2026-03-21
 ---
 
 # Explicit kubeconfig for Ansible kubernetes.core Modules
+
+See [ADR-0039](0039-select-ansible-targets-by-cluster-profile.md) for current target and kubeconfig selection.
 
 ## Context and Problem Statement
 

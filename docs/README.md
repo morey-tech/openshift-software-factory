@@ -11,3 +11,4 @@
   - [Terraform and Azure CLI in Dev Spaces](decisions/0036-install-terraform-and-azure-cli-in-dev-spaces.md)
   - [Persistent workspace home in Dev Spaces](decisions/0037-use-dev-spaces-persistent-workspace-home.md)
   - [Separate Terraform state for each cluster](decisions/0038-isolate-terraform-state-per-cluster.md)
+  - [Ansible target selection by cluster profile](decisions/0039-select-ansible-targets-by-cluster-profile.md)

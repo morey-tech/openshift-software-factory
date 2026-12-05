@@ -1,15 +1,17 @@
 ---
 - name: Teardown OpenShift Software Factory Bootstrap
-  hosts: openshift_cluster
+  hosts: openshift_clusters
   gather_facts: false
+  environment: "{{ cluster_auth_environment }}"
   module_defaults:
-    # See ../docs/decisions/0005-explicit-kubeconfig-for-ansible-k8s-modules.md
     kubernetes.core.k8s:
-      kubeconfig: "{{ lookup('env', 'KUBECONFIG') | default('~/.kube/config', true) }}"
+      kubeconfig: "{{ cluster_kubeconfig }}"
       validate_certs: "{{ lookup('env', 'K8S_AUTH_VERIFY_SSL') | default('false', true) }}"
     kubernetes.core.k8s_info:
-      kubeconfig: "{{ lookup('env', 'KUBECONFIG') | default('~/.kube/config', true) }}"
+      kubeconfig: "{{ cluster_kubeconfig }}"
       validate_certs: "{{ lookup('env', 'K8S_AUTH_VERIFY_SSL') | default('false', true) }}"
+  pre_tasks:
+    - ansible.builtin.import_tasks: tasks/select-cluster.yaml
   tasks:
     # See ../docs/decisions/0010-teardown-playbook-design.md
     # Deleting the root Application triggers ArgoCD's cascade finalizer:

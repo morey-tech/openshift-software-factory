@@ -1,0 +1,32 @@
+# Operator profiles and artifacts.
+/clusters/*
+!/clusters/README.md
+!/clusters/aro-public/
+/aro/clusters/
+*.tfvars
+!/clusters/aro-public/terraform.tfvars
+!/clusters/aro-public/aro.tfvars
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+.terraform.tfstate.lock.info
+crash.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+
+# Local credentials, cluster access files, and test scratch.
+pull-secret.txt
+*.kubeconfig
+kubeconfig
+.kube/
+.external-auth/
+jump
+jump.pub
+sshuttle.pid
+operator-hosts.snippet
+manifest.json
+**/tmp/
+*.whl

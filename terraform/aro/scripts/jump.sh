@@ -6,7 +6,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=lib.sh
 source "${SCRIPT_DIR}/lib.sh"
 
-JUMP_KEY_PATH="${JUMP_KEY_PATH:-${ROOT_DIR}/clusters/${CLUSTER:-public}/jump}"
+JUMP_KEY_PATH="${JUMP_KEY_PATH:-${CLUSTER_DIR}/jump}"
 
 usage() {
   cat <<EOF
@@ -25,7 +25,7 @@ sshuttle_pidfile() {
     return 0
   fi
   : "${CLUSTER:?CLUSTER profile required (run via make cluster.<profile>.sshuttle.connect)}"
-  printf '%s\n' "${ROOT_DIR}/clusters/${CLUSTER}/sshuttle.pid"
+  printf '%s\n' "${CLUSTER_DIR}/sshuttle.pid"
 }
 
 sshuttle_running() {

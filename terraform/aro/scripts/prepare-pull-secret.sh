@@ -18,7 +18,7 @@ fi
 
 pull_secret_file="${PULL_SECRET_PATH:-}"
 if [[ -n "${pull_secret_file}" ]]; then
-  pull_secret_file="${pull_secret_file/#\~/${HOME}}"
+  pull_secret_file="$(expand_home_path "${pull_secret_file}")"
   [[ -s "${pull_secret_file}" ]] || die "PULL_SECRET_PATH must point to a nonempty dockerconfigjson file"
   source_label="${pull_secret_file}"
 else

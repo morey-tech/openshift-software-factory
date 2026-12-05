@@ -90,10 +90,10 @@ JSON
       case "${action}" in
         list)
           if [[ "${TF_STATE_HAS_CLUSTER:-1}" == "1" ]]; then
-            echo "module.cluster.azapi_resource.hcp_cluster"
+            echo "module.aro.module.cluster.azapi_resource.hcp_cluster"
           fi
           if [[ "${TF_STATE_HAS_NODE_POOL:-1}" == "1" ]]; then
-            echo 'module.cluster.azapi_resource.node_pool["np-1"]'
+            echo 'module.aro.module.cluster.azapi_resource.node_pool["np-1"]'
           fi
           ;;
         rm)
@@ -107,6 +107,7 @@ JSON
       echo "terraform destroy $*"
     else
       echo "mock terraform: ${sub} $*" >&2
+      echo "TF_DATA_DIR=${TF_DATA_DIR:-} TF_WORKSPACE=${TF_WORKSPACE:-}"
     fi
     exit 0
     ;;

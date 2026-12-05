@@ -2,15 +2,15 @@
 # Compare numeric IPv4 ranges for compatibility with Terraform 1.9.
 locals {
   platform_cidrs = {
-    vnet         = var.address_prefix
-    worker       = var.subnet_prefix
-    integ        = var.vnet_integration_subnet_prefix
-    jump         = var.jump_subnet_prefix
-    netapp       = var.netapp_subnet_prefix
-    route_server = var.route_server_subnet_prefix
+    vnet         = var.aro.address_prefix
+    worker       = var.aro.subnet_prefix
+    integ        = var.aro.vnet_integration_subnet_prefix
+    jump         = var.aro.jump_subnet_prefix
+    netapp       = var.aro.netapp_subnet_prefix
+    route_server = var.aro.route_server_subnet_prefix
   }
 
-  route_server_prefix_length = tonumber(split("/", var.route_server_subnet_prefix)[1])
+  route_server_prefix_length = tonumber(split("/", var.aro.route_server_subnet_prefix)[1])
 
   platform_cidr_range = {
     for name, cidr in local.platform_cidrs : name => {

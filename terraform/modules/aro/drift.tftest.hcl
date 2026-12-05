@@ -115,24 +115,26 @@ mock_provider "azuread" {
 }
 
 variables {
-  cluster_name      = "test-cluster"
-  location          = "canadacentral"
-  cluster_version   = "4.20"
-  node_pool_version = "4.20.46"
-  tags = {
-    app-code      = "TEST-001"
-    cost-center   = "123"
-    owner         = "test-owner"
-    service-phase = "lab"
-  }
-  node_pools = {
-    np-1 = {
-      vm_size           = "Standard_D4s_v6"
-      replicas          = 2
-      availability_zone = "1"
-      tags = {
-        owner         = null
-        service-phase = null
+  cluster = {
+    name           = "test-cluster"
+    region         = "canadacentral"
+    version        = "4.20"
+    worker_version = "4.20.46"
+    tags = {
+      app-code      = "TEST-001"
+      cost-center   = "123"
+      owner         = "test-owner"
+      service-phase = "lab"
+    }
+    worker_pools = {
+      np-1 = {
+        instance_type     = "Standard_D4s_v6"
+        replicas          = 2
+        availability_zone = "1"
+        tags = {
+          owner         = null
+          service-phase = null
+        }
       }
     }
   }
@@ -171,7 +173,7 @@ run "control_plane_upgrade_keeps_authentication_inputs_known" {
   command = plan
 
   variables {
-    cluster_version = "4.21"
+    cluster = merge(var.cluster, { version = "4.21" })
   }
 
   assert {
@@ -194,7 +196,7 @@ run "reserved_netapp_subnet_cannot_overlap_worker_subnet" {
   command = plan
 
   variables {
-    netapp_subnet_prefix = "10.0.0.0/25"
+    aro = { netapp_subnet_prefix = "10.0.0.0/25" }
   }
 
   expect_failures = [terraform_data.platform_cidrs]
@@ -204,7 +206,7 @@ run "reserved_route_server_subnet_cannot_overlap_netapp_subnet" {
   command = plan
 
   variables {
-    route_server_subnet_prefix = "10.0.3.0/26"
+    aro = { route_server_subnet_prefix = "10.0.3.0/26" }
   }
 
   expect_failures = [terraform_data.platform_cidrs]

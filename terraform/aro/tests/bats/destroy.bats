@@ -22,13 +22,13 @@ EOF
 @test "destroy removes node pool from state then full destroy" {
   run bash "${BATS_TEST_DIRNAME}/../../scripts/destroy.sh"
   [ "$status" -eq 0 ]
-  [[ "$output" == *"terraform state rm module.cluster.azapi_resource.node_pool[\"np-1\"]"* ]]
+  [[ "$output" == *"terraform state rm module.aro.module.cluster.azapi_resource.node_pool[\"np-1\"]"* ]]
   [[ "$output" == *"terraform destroy -auto-approve"* ]]
   [[ "$output" == *"-var-file="* ]]
   [[ "$output" != *"-target=azapi_resource.hcp_cluster"* ]]
 
   local rm_line destroy_line
-  rm_line="$(echo "$output" | grep -n 'terraform state rm module.cluster.azapi_resource.node_pool\["np-1"\]' | head -1 | cut -d: -f1)"
+  rm_line="$(echo "$output" | grep -n 'terraform state rm module.aro.module.cluster.azapi_resource.node_pool\["np-1"\]' | head -1 | cut -d: -f1)"
   destroy_line="$(echo "$output" | grep -n "terraform destroy -auto-approve" | head -1 | cut -d: -f1)"
   [ "${rm_line}" -lt "${destroy_line}" ]
 }
@@ -37,47 +37,44 @@ EOF
   TF_STATE_HAS_NODE_POOL=0 run bash "${BATS_TEST_DIRNAME}/../../scripts/destroy.sh"
   [ "$status" -eq 0 ]
   [[ "$output" == *"skipping state rm"* ]]
-  [[ "$output" != *"terraform state rm module.cluster.azapi_resource.node_pool"* ]]
+  [[ "$output" != *"terraform state rm module.aro.module.cluster.azapi_resource.node_pool"* ]]
 }
 
 @test "vnet integration subnet depends on other vnet writers" {
-  local net="${BATS_TEST_DIRNAME}/../../modules/network/main.tf"
+  local net="${BATS_TEST_DIRNAME}/../../../modules/aro/modules/network/main.tf"
   run grep -A30 'resource "azapi_resource" "vnet_integration_subnet"' "${net}"
   [ "$status" -eq 0 ]
   [[ "$output" == *"azurerm_subnet.worker"* ]]
   [[ "$output" == *"azurerm_subnet_network_security_group_association.worker"* ]]
 }
 
-@test "make test unsets TF_VAR exports so CI without cluster tfvars uses terraform defaults" {
-  local mk="${BATS_TEST_DIRNAME}/../../Makefile"
-  run grep -A8 '^TF_VARS_TO_UNSET' "${mk}"
-  [ "$status" -eq 0 ]
-  [[ "$output" == *"TF_VAR_node_pools"* ]]
-  [[ "$output" == *"TF_VAR_vnet_name"* ]]
-  [[ "$output" == *"TF_VAR_pull_secret_path"* ]]
-  run grep -A6 '^test:' "${mk}"
-  [ "$status" -eq 0 ]
-  [[ "$output" == *"unset"* ]]
-  [[ "$output" == *"TF_VARS_TO_UNSET"* ]]
-}
+@test "Make plans use only the selected profile and its state" {
+  local terraform_dir="${BATS_TEST_TMPDIR}/terraform"
+  local source_dir="${BATS_TEST_DIRNAME}/../../.."
+  local blue="$terraform_dir/clusters/blue"
+  local green="$terraform_dir/clusters/green"
+  mkdir -p "$blue" "$green" "$terraform_dir/aro/scripts"
+  cp "$source_dir/Makefile" "$source_dir/Makefile.cluster" "$terraform_dir/"
+  cp "$source_dir/aro/Makefile.cluster" "$terraform_dir/aro/"
+  cp "$source_dir/aro/scripts/lib.sh" "$terraform_dir/aro/scripts/"
+  for profile in "$blue" "$green"; do
+    printf 'aro\n' > "$profile/platform"
+    touch "$profile/terraform.tfvars"
+  done
+  touch "$blue/aro.tfvars"
 
-@test "make cluster pattern delegates to Makefile.cluster" {
-  local mk="${BATS_TEST_DIRNAME}/../../Makefile"
-  run grep 'Makefile.cluster' "${mk}"
+  TF_WORKSPACE=unrelated run make -C "$terraform_dir" cluster.blue.plan
   [ "$status" -eq 0 ]
-}
+  [[ "$output" == *"-backend-config=path=$blue/infrastructure.tfstate"* ]]
+  [[ "$output" == *"TF_DATA_DIR=$blue/.terraform TF_WORKSPACE=default"* ]]
+  [[ "$output" == *"-var-file=$blue/terraform.tfvars -var-file=$blue/aro.tfvars"* ]]
+  [[ "$output" != *"$green"* ]]
 
-@test "Makefile.cluster plan passes cluster tfvars" {
-  local mk="${BATS_TEST_DIRNAME}/../../Makefile.cluster"
-  run grep -E '^plan:' -A8 "${mk}"
+  run make -C "$terraform_dir" cluster.green.plan
   [ "$status" -eq 0 ]
-  [[ "$output" == *'-var-file="$(TFVARS)"'* ]]
-}
-
-@test "Makefile.cluster uses CLUSTER_PROFILE and unexports CLUSTER_NAME" {
-  local mk="${BATS_TEST_DIRNAME}/../../Makefile.cluster"
-  run grep 'CLUSTER_PROFILE' "${mk}"
-  [ "$status" -eq 0 ]
-  run grep 'unexport CLUSTER_NAME' "${mk}"
-  [ "$status" -eq 0 ]
+  [[ "$output" == *"-backend-config=path=$green/infrastructure.tfstate"* ]]
+  [[ "$output" == *"TF_DATA_DIR=$green/.terraform TF_WORKSPACE=default"* ]]
+  [[ "$output" == *"-var-file=$green/terraform.tfvars"* ]]
+  [[ "$output" != *"$blue"* ]]
+  [[ "$output" != *"$green/aro.tfvars"* ]]
 }

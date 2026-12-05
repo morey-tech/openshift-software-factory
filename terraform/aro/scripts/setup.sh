@@ -25,10 +25,8 @@ check_tools() {
 }
 
 install_aro_extension() {
-  assert_unified_aro_extension_for_hcp
-
   log "Installing or upgrading unified az extension aro (includes az aro hcp)"
-  az extension add --name aro --upgrade --yes
+  az extension add --name aro --allow-preview true --upgrade --yes
   assert_unified_aro_extension_for_hcp
   log "az aro hcp extension ready (unified aro)"
 }

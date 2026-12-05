@@ -48,8 +48,10 @@ EOF
   [ ! -f "${pidfile}" ]
 }
 
-@test "Makefile.cluster defines sshuttle connect and disconnect targets" {
-  local mk="${BATS_TEST_DIRNAME}/../../Makefile.cluster"
-  run grep -E '^sshuttle\.(connect|disconnect):' "${mk}"
+@test "Make routes both sshuttle targets through the selected ARO profile" {
+  run make -n -C "${BATS_TEST_DIRNAME}/../../.." \
+    cluster.aro-public.sshuttle.connect cluster.aro-public.sshuttle.disconnect
   [ "$status" -eq 0 ]
+  [[ "$output" == *'/jump.sh" "connect"'* ]]
+  [[ "$output" == *'/jump.sh" "disconnect"'* ]]
 }

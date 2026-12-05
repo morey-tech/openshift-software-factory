@@ -22,7 +22,7 @@ EOF
 }
 
 node_pool_state_addresses() {
-  terraform -chdir="${TF_DIR}" state list 2>/dev/null | grep -E '^module\.cluster\.azapi_resource\.node_pool(\[".+"\])?$' || true
+  terraform -chdir="${TF_DIR}" state list 2>/dev/null | grep -E '^module\.aro\.module\.cluster\.azapi_resource\.node_pool\[".+"\]$' || true
 }
 
 cluster_provisioning_state() {
@@ -49,19 +49,9 @@ wait_for_cluster_gone() {
 }
 
 run_terraform_destroy() {
-  local destroy_args=(-auto-approve)
-  if [[ -f "${TFVARS}" ]]; then
-    local jump_pub=""
-    if [[ -n "${CLUSTER:-}" ]]; then
-      jump_pub="${ROOT_DIR}/clusters/${CLUSTER}/jump.pub"
-    fi
-    if [[ -f "${jump_pub}" ]]; then
-      TF_VAR_jump_ssh_public_key="$(cat "${jump_pub}")"
-      export TF_VAR_jump_ssh_public_key
-      export TF_VAR_jump_ssh_private_key_path="${ROOT_DIR}/clusters/${CLUSTER}/jump"
-    fi
-    export_tf_var_pull_secret_path
-    destroy_args+=(-var-file="${TFVARS}")
+  local destroy_args=(-auto-approve -var-file="${TFVARS}")
+  if [[ -f "${PLATFORM_TFVARS}" ]]; then
+    destroy_args+=(-var-file="${PLATFORM_TFVARS}")
   fi
   terraform -chdir="${TF_DIR}" destroy "${destroy_args[@]}"
 }
@@ -70,11 +60,11 @@ cmd_destroy() {
   require_cmd terraform
   require_cmd az
   load_tf
+  prepare_terraform_inputs
 
-  if [[ -n "${CLUSTER:-}" ]]; then
-    export TF_DATA_DIR="${ROOT_DIR}/clusters/${CLUSTER}/.terraform"
+  if [[ "${API_VISIBILITY}" == "Private" ]]; then
+    bash "${SCRIPT_DIR}/private-dns.sh" delete || true
   fi
-  : "${TF_DATA_DIR:?TF_DATA_DIR is required; run via make cluster.<profile>.destroy}"
 
   local addrs=()
   mapfile -t addrs < <(node_pool_state_addresses)

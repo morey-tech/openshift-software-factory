@@ -42,12 +42,14 @@ bootstrap/        # ApplicationSets (operators + operands) — managed by Argo C
 catalog/          # Developer Hub templates and repository skeletons
 components/       # Per-component operator and instance manifests
 docs/             # Architecture docs, ADRs, and project plan
-terraform/        # Platform-specific OpenShift provisioning and preparation
+terraform/        # Per-cluster OpenShift profiles and platform modules
 ```
 
 Ansible defines the root Application outside its sync path to avoid a circular dependency. [ADR 0002](docs/decisions/0002-deploy-root-application-with-ansible.md)
 
 ## Getting Started
+
+To provision an OpenShift cluster, start with the [Terraform cluster guide](terraform/README.md).
 
 For prerequisites, cluster access, and bootstrap steps, see the [Ansible bootstrap guide](ansible/README.md).
 

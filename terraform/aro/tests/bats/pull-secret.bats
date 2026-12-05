@@ -12,11 +12,12 @@ api_visibility = "Public"
 EOF
 }
 
-@test "Makefile.cluster plan exports PULL_SECRET_PATH as TF_VAR_pull_secret_path" {
-  local mk="${BATS_TEST_DIRNAME}/../../Makefile.cluster"
-  run grep -A20 '^plan:' "${mk}"
+@test "plan preparation passes an absolute pull secret path to the ARO root" {
+  export PULL_SECRET_PATH="${BATS_TEST_DIRNAME}/testdata/pull-secret.json"
+  run bash -c 'source "$1"; prepare_terraform_inputs; jq -r .pull_secret_path <<<"$TF_VAR_operator_inputs"' \
+    _ "${BATS_TEST_DIRNAME}/../../scripts/lib.sh"
   [ "$status" -eq 0 ]
-  [[ "$output" == *"export_tf_var_pull_secret_path"* ]]
+  [ "$output" = "$PULL_SECRET_PATH" ]
 }
 
 @test "ensure-pull-secret skips when kube-system/additional-pull-secret exists" {

@@ -1,0 +1,27 @@
+.DEFAULT_GOAL := plan
+SHELL := /bin/bash
+ROOT_DIR := $(abspath $(dir $(lastword $(MAKEFILE_LIST))))
+CLUSTER_DIR := $(ROOT_DIR)/clusters/$(CLUSTER_PROFILE)
+TF_DIR := $(ROOT_DIR)/$(PLATFORM)/root
+TF_STATE := $(CLUSTER_DIR)/infrastructure.tfstate
+TF_VAR_FILES := -var-file="$(CLUSTER_DIR)/terraform.tfvars" $(if $(wildcard $(CLUSTER_DIR)/$(PLATFORM).tfvars),-var-file="$(CLUSTER_DIR)/$(PLATFORM).tfvars")
+
+export CLUSTER_DIR TF_DIR
+export CLUSTER := $(CLUSTER_PROFILE)
+export TFVARS := $(CLUSTER_DIR)/terraform.tfvars
+export PLATFORM_TFVARS := $(CLUSTER_DIR)/$(PLATFORM).tfvars
+export TF_DATA_DIR := $(CLUSTER_DIR)/.terraform
+export TF_WORKSPACE := default
+
+.PHONY: check-profile init plan apply
+
+check-profile:
+	@test -f "$(TFVARS)" || { echo "Missing $(TFVARS). See clusters/README.md." >&2; exit 1; }
+
+init: check-profile
+	terraform -chdir="$(TF_DIR)" init -reconfigure -input=false -backend-config="path=$(TF_STATE)"
+
+plan apply: init
+	@set -e; $(prepare_inputs) terraform -chdir="$(TF_DIR)" $@ $(TF_VAR_FILES)
+
+include $(ROOT_DIR)/$(PLATFORM)/Makefile.cluster

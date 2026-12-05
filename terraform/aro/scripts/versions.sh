@@ -1,26 +1,18 @@
 #!/usr/bin/env bash
-# List enabled ARO HCP versions for a region via a tiny Terraform root
-# (hack/versions). Does not use the cluster stack or az aro hcp get-versions.
+# List available ARO HCP versions without initializing Terraform or using state.
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=lib.sh
 source "${SCRIPT_DIR}/lib.sh"
 
-VERSIONS_DIR="${ROOT_DIR}/hack/versions"
-
 main() {
-  require_cmd terraform
-  local location="${LOCATION:-}"
-  if [[ -z "${location}" ]]; then
-    location="$(tfvars_get location || true)"
-  fi
-  location="${location:-uksouth}"
+  require_cmd az
+  local location="${LOCATION:-$(tfvars_get region || true)}"
+  : "${location:?region required in clusters/<profile>/terraform.tfvars}"
   log "Listing enabled HCP versions in ${location}"
-  terraform -chdir="${VERSIONS_DIR}" init -backend=false -input=false
-  terraform -chdir="${VERSIONS_DIR}" apply -auto-approve -input=false \
-    -var="location=${location}"
-  terraform -chdir="${VERSIONS_DIR}" output
+  az aro hcp get-versions --location "${location}" \
+    --subscription "${ARM_SUBSCRIPTION_ID:-$(subscription_id)}" --output table
 }
 
 main "$@"

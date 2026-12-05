@@ -1,110 +1,109 @@
 # ARO HCP cluster preparation
 
 Provision Azure Red Hat OpenShift with hosted control planes and prepare it
-for the software factory. This configuration is adapted from the
-[ARO HCP validated pattern at revision 2ef4e7b](https://github.com/rh-mobb/validated-pattern-aro-hcp/tree/2ef4e7baf982e1522bcc696f0bd747fa168f58b4).
-Ansible installs the factory GitOps configuration after preparation.
-[Bootstrap contract](../../docs/decisions/0035-define-the-software-factory-bootstrap-contract.md)
+for the software factory. The [ARO module](../modules/aro/README.md) is adapted
+from the [upstream validated pattern](https://github.com/rh-mobb/validated-pattern-aro-hcp/tree/2ef4e7baf982e1522bcc696f0bd747fa168f58b4).
+The `root/` directory configures Azure providers and calls that module for
+one profile. The Make targets and scripts handle Azure tooling, credentials,
+DNS, and cluster preparation.
 
-## What this directory contains
+## Provision an ARO cluster
 
-- `terraform/` contains the root module, provider lockfile, External Secrets
-  federation, and reserved subnet CIDR validation.
-- `modules/` contains Azure networking, ARO HCP and its worker pools, managed
-  identities for HCP and External Secrets, Key Vault, Entra cluster
-  authentication, and an optional jump box.
-- `clusters/public/` contains an example with public API and ingress and two
-  workers. Copy it to create a local profile.
-- `scripts/` and the Makefiles support provisioning, obtaining API credentials,
-  preparing cluster login and pull access, and validating the configuration.
-
-## Provision the cluster
-
-Review Azure account access, permissions, and workstation tools. If `az aro hcp`
-is unavailable, install the unified extension with `az extension add --name aro`
-before running `make setup`.
+Check the Azure subscription, permissions, region, and workstation tooling.
 [Account prerequisites](docs/prerequisites/account.md)
 
-Run from the repository root:
+Copy the example and set up the Azure tooling from the repository root.
 
 ```bash
-cp -r terraform/aro/clusters/public terraform/aro/clusters/my-cluster
-make -C terraform/aro setup
+mkdir terraform/clusters/my-cluster &&
+  cp terraform/clusters/aro-public/{platform,terraform.tfvars,aro.tfvars} terraform/clusters/my-cluster/
+make -C terraform setup
 ```
 
-Edit `terraform/aro/clusters/my-cluster/terraform.tfvars`. Set the cluster
-name, Azure region, available versions, and worker capacity for the deployment.
-If you change the VNet or subnet ranges, set `netapp_subnet_prefix` and
-`route_server_subnet_prefix` to unused ranges inside the VNet. Terraform checks
-these reservations during planning.
+Set the cluster name, region, versions, and worker pools in the profile's
+`terraform.tfvars`. Set optional Azure overrides in `aro.tfvars`. If you
+change the VNet or subnet ranges, set compatible `netapp_subnet_prefix` and
+`route_server_subnet_prefix` values inside `aro`.
+[Cluster profiles](../clusters/README.md)
 
 ```bash
-make -C terraform/aro cluster.my-cluster.versions
-make -C terraform/aro cluster.my-cluster.plan
+make -C terraform cluster.my-cluster.versions
+make -C terraform cluster.my-cluster.plan
 ```
 
-The External Secrets workload identity has Key Vault read access and trusts
-`external-secrets-operator/external-secrets-sa`. The root module exports the
-identity and client IDs for consumers. On an upstream deployment, Terraform
-uses the existing addresses for those resources and the CIDR validation record.
+The versions target queries Azure CLI for releases available in the profile's
+region. Use a control-plane minor release and a supported worker patch release.
+[Microsoft ARO HCP version guidance](https://learn.microsoft.com/en-us/azure/openshift/howto-create-custom-hosted-cluster#list-available-openshift-versions)
 
-Review any proposed deletion of the upstream BGP Cloud Connector federation
-and any removal of GitOps or OpenShift AI callbacks from the Entra app.
+Review the plan for that profile before applying.
 [Terraform drift guide](docs/guides/terraform-drift.md)
 
 ```bash
-make -C terraform/aro cluster.my-cluster.apply
+make -C terraform cluster.my-cluster.apply
 ```
 
-Terraform stores state per profile at
-`clusters/my-cluster/infrastructure.tfstate`. The state, local profile values,
-kubeconfigs, and pull credentials are local artifacts ignored by Git.
+The External Secrets identity has Key Vault read access and trusts
+`external-secrets-operator/external-secrets-sa`. The root exports the identity
+and client IDs for consumers.
 
 ## Prepare the cluster for Ansible
 
-From the repository root, set a separate kubeconfig path for ARO:
+The kubeconfig target writes a temporary admin credential to the profile's
+`kubeconfig` file. Set `KUBECONFIG_PATH` before the command to use a different
+path.
 
 ```bash
-export KUBECONFIG_PATH="$HOME/.kube/aro-config"
-make -C terraform/aro cluster.my-cluster.kubeconfig
-export KUBECONFIG="$KUBECONFIG_PATH"
+make -C terraform cluster.my-cluster.kubeconfig
+export KUBECONFIG="$PWD/terraform/clusters/my-cluster/kubeconfig"
 oc whoami
 oc get clusterversion
 ```
 
-For the Terraform-managed Entra app, the following target installs the console
-client secret from Key Vault. The `external-auth` target also supports
-configuring Kubernetes administrator access for Entra users or groups.
+For the Terraform-managed Entra app, install the console client secret from
+Key Vault. The `external-auth` target also supports administrator access for
+Entra users or groups.
 
 ```bash
-make -C terraform/aro cluster.my-cluster.console-secret
+make -C terraform cluster.my-cluster.console-secret
 ```
 
-Provide Red Hat operator image pull access if the cluster still needs it.
-The target seeds `kube-system/additional-pull-secret` when it is absent:
+Seed `kube-system/additional-pull-secret` if the cluster needs Red Hat
+operator image pull access.
 
 ```bash
 PULL_SECRET_PATH=/absolute/path/to/pull-secret.txt \
-  make -C terraform/aro cluster.my-cluster.pull-secret
+  make -C terraform cluster.my-cluster.pull-secret
 ```
 
-You can omit `PULL_SECRET_PATH` at preparation time if Terraform already stored
-that credential in Key Vault. To store it during provisioning, set
-`pull_secret_path` in the profile. Relative paths resolve from
-`terraform/aro/terraform/`.
+The pull-secret target can also read the credential from the cluster's Key
+Vault. To store it during provisioning, set `aro.pull_secret_path` in the
+profile's `aro.tfvars`, or pass `PULL_SECRET_PATH` to plan and apply. Use an
+absolute path for the secret file.
+
+For a private API, establish network and DNS access from the workstation
+that runs cluster preparation and Ansible. The optional jump box uses
+`jump-key` to generate a profile-local SSH key and `sshuttle.connect` to
+access the VNet. Set `aro.enable_jumpbox` and `aro.jump_ssh_source_prefix`
+before planning the jump box.
 
 Once the API, ingress, and operator pull access are ready, continue with the
-factory's Ansible playbook. Check that its Argo CD configuration supports the
-cluster's authentication mode first. ARO HCP with external OIDC requires an
-alternative to the factory's current OpenShift OAuth and Group configuration.
+factory's Ansible playbook. ARO HCP with external OIDC requires an alternative
+to the factory's current OpenShift OAuth and Group configuration.
 [Ansible bootstrap guide](../../ansible/README.md)
 
-## Local validation
+## Retire a cluster
+
+Select the profile to retire and review the destroy plan. Deleting the ARO
+cluster also deletes its managed resource group and cluster DNS zones.
+Terraform deletes the customer resource group, including the cluster's Key
+Vault, separately. Check the live contents of both groups before teardown.
+[Microsoft ARO HCP deletion guidance](https://learn.microsoft.com/en-us/azure/openshift/delete-hosted-control-planes-cluster)
 
 ```bash
-terraform fmt -check -recursive terraform/aro
-make -C terraform/aro test
+TF_CLI_ARGS_plan=-destroy make -C terraform cluster.my-cluster.plan
+make -C terraform cluster.my-cluster.destroy
 ```
 
-The test target initializes Terraform providers and runs mocked Terraform
-tests. It also runs shell tests when Bats is available.
+The destroy target starts deletion immediately. It handles the hosted
+control plane's last-node-pool restriction by letting Azure delete the final
+pool with the cluster. [Teardown script](scripts/destroy.sh)

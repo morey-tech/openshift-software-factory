@@ -54,10 +54,13 @@ mock_provider "azuread" {
 }
 
 variables {
-  cluster_name        = "test-cluster"
-  resource_group_name = "test-rg"
-  location            = "uksouth"
-  enable_jumpbox      = false
+  cluster = {
+    name   = "test-cluster"
+    region = "uksouth"
+  }
+  aro = {
+    resource_group_name = "test-rg"
+  }
 }
 
 run "jumpbox_off_by_default" {
@@ -73,9 +76,11 @@ run "jumpbox_enabled" {
   command = plan
 
   variables {
-    enable_jumpbox         = true
-    jump_ssh_source_prefix = "203.0.113.10/32"
-    jump_ssh_public_key    = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIB9ZPmSkVDQJ1HKpG4edUDTVSxf5OMQmRlk3uwkJ0zd/ test"
+    aro = {
+      enable_jumpbox         = true
+      jump_ssh_source_prefix = "203.0.113.10/32"
+      jump_ssh_public_key    = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIB9ZPmSkVDQJ1HKpG4edUDTVSxf5OMQmRlk3uwkJ0zd/ test"
+    }
   }
 
   assert {
@@ -103,8 +108,10 @@ run "jumpbox_requires_source_prefix" {
   command = plan
 
   variables {
-    enable_jumpbox      = true
-    jump_ssh_public_key = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIB9ZPmSkVDQJ1HKpG4edUDTVSxf5OMQmRlk3uwkJ0zd/ test"
+    aro = {
+      enable_jumpbox      = true
+      jump_ssh_public_key = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIB9ZPmSkVDQJ1HKpG4edUDTVSxf5OMQmRlk3uwkJ0zd/ test"
+    }
   }
 
   expect_failures = [
@@ -116,8 +123,10 @@ run "jumpbox_requires_public_key" {
   command = plan
 
   variables {
-    enable_jumpbox         = true
-    jump_ssh_source_prefix = "203.0.113.10/32"
+    aro = {
+      enable_jumpbox         = true
+      jump_ssh_source_prefix = "203.0.113.10/32"
+    }
   }
 
   expect_failures = [
@@ -138,7 +147,9 @@ run "entra_can_be_disabled" {
   command = plan
 
   variables {
-    enable_external_auth = false
+    aro = {
+      enable_external_auth = false
+    }
   }
 
   assert {

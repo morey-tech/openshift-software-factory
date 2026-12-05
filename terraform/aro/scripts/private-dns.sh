@@ -171,7 +171,7 @@ cmd_create() {
   fi
 
   console_host="$(az aro hcp cluster show -g "${RESOURCE_GROUP}" -n "${CLUSTER_NAME}" --query 'properties.console.url' -o tsv | sed -E 's#^https://##')"
-  hosts_file="${ROOT_DIR}/clusters/${CLUSTER}/operator-hosts.snippet"
+  hosts_file="${CLUSTER_DIR}/operator-hosts.snippet"
   mkdir -p "$(dirname "${hosts_file}")"
   {
     echo "# Append to /etc/hosts when sshuttle --dns still resolves public aroapp-hcp.io from the laptop."

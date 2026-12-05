@@ -63,7 +63,7 @@ Keep the local profile on its deployed control-plane and worker versions while
 checking drift. From the repository root, run:
 
 ```bash
-make -C terraform/aro cluster.my-cluster.plan
+make -C terraform cluster.my-cluster.plan
 ```
 
 Review planned baseline changes before combining them with an upgrade. An
@@ -80,7 +80,7 @@ console redirects stay known.
 
 ## Regression checks
 
-`terraform/drift.tftest.hcl` uses only mocked providers. It creates temporary test
+`terraform/modules/aro/drift.tftest.hcl` uses only mocked providers. It creates temporary test
 state, checks a baseline plan, and plans a 4.20-to-4.21 control-plane upgrade with
 workers held on 4.20.46. The missing-cluster lookup is covered during creation.
 The cluster module tests also cover inherited tag overrides and null exclusions.

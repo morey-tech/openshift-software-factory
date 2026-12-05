@@ -6,7 +6,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=lib.sh
 source "${SCRIPT_DIR}/lib.sh"
 
-STATE_DIR="${ROOT_DIR}/.external-auth"
+STATE_DIR="${CLUSTER_DIR}/.external-auth"
 STATE_FILE="${STATE_DIR}/state.env"
 
 usage() {

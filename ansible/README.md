@@ -44,9 +44,9 @@ Ansible reads `bootstrap.json` for the selected profile and verifies the ARO
 API certificate by default. When the cluster needs
 `kube-system/additional-pull-secret`, it uses the profile's `pull-secret.txt`
 or the shared `terraform/pull-secret.txt`. An absolute `PULL_SECRET_PATH`
-overrides those locations. External Secrets Operator then syncs the OpenShift
-console credential, Argo CD OIDC credential, and Quay configuration bundle
-from Key Vault.
+overrides those locations. Ansible seeds External Secrets Operator (ESO)
+and waits for the OpenShift console credential, Argo CD OIDC credential, and
+Quay configuration bundle. Argo CD then reconciles the ESO installation.
 
 ```bash
 (cd ansible && ansible-playbook bootstrap.yaml --limit nmorey)
@@ -132,5 +132,5 @@ survives teardown. Terraform owns the Blob container and account.
 | `tasks/argocd-oidc.yaml` | Validates the selected cluster's OIDC settings and administrator identities |
 | `tasks/quay-storage.yaml` | Validates the profile's external object storage settings for Quay |
 | `tasks/aro-preparation.yaml` | Grants the OpenShift administrator binding and seeds the ARO operator pull secret |
-| `tasks/external-secrets.yaml` | Starts External Secrets Operator, configures the shared store, and waits for its Secrets |
+| `tasks/external-secrets.yaml` | Seeds External Secrets Operator as needed, configures the shared store, and waits for its Secrets |
 | `templates/quay-storage-external-secret.yaml.j2` | Renders the ExternalSecret that supplies Quay's configuration bundle |

@@ -17,3 +17,6 @@ linked to the cluster VNet. The subscription must have the
 and support both SKUs in the profile's region. GitLab's service settings are
 published to the profile Key Vault as `gitlab-services`.
 [Managed services for GitLab](../../docs/decisions/0050-provision-managed-services-for-gitlab.md)
+
+Azure selects the PostgreSQL availability zone. Terraform accepts that
+assignment on subsequent plans.

@@ -40,6 +40,11 @@ resource "azurerm_postgresql_flexible_server" "gitlab" {
   administrator_password        = random_password.gitlab_postgres.result
   public_network_access_enabled = false
   tags                          = local.gitlab_tags
+
+  lifecycle {
+    # Azure selects the availability zone at creation and reports it on refresh.
+    ignore_changes = [zone]
+  }
 }
 
 resource "azurerm_postgresql_flexible_server_configuration" "gitlab_extensions" {

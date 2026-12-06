@@ -9,6 +9,7 @@ This instance is bootstrapped by Ansible and reconciled by the standalone `opens
 | `config.json` | Records the `openshift-gitops` namespace and marks the instance as standalone so Ansible can seed its Application directly |
 | `manifests/argocd.yaml` | ArgoCD CR (`software-factory-argocd`) — customized instance configuration |
 | `manifests/cluster-role.yaml` | ClusterRole granting Argo CD full cluster management and pod exec access |
+| `manifests/oidc-external-secret.yaml` | Syncs the Argo CD client credential from the shared secret store |
 
 ## ArgoCD Instance Configuration
 
@@ -25,8 +26,11 @@ The `software-factory-argocd` instance is configured with:
 - **Monitoring/Prometheus/Grafana:** Disabled
 
 The standalone Application preserves the OIDC configuration, Route hostname,
-RBAC policy, and RBAC scopes supplied by Ansible during sync. External Secrets Operator
-synchronizes the referenced OIDC client Secret into `openshift-gitops`.
+RBAC policy, and RBAC scopes supplied by Ansible during sync. It applies the
+OIDC ExternalSecret, which fetches the `entra-console-client-secret` entry
+from the shared store and writes `software-factory-argocd-oidc` in
+`openshift-gitops`. Once ESO reports the ExternalSecret ready, the client
+credential is available for browser sign-in.
 [Bootstrap guide](../../../ansible/README.md)
 
 ## Why `software-factory-argocd`?

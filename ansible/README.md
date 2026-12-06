@@ -46,22 +46,22 @@ API certificate by default. When the cluster needs
 `kube-system/additional-pull-secret`, it uses the profile's `pull-secret.txt`
 or the shared `terraform/pull-secret.txt`. An absolute `PULL_SECRET_PATH`
 overrides those locations. Ansible starts External Secrets Operator (ESO)
-and waits for the OpenShift console and Argo CD OIDC credentials. Argo CD
-then reconciles the ESO installation and deploys Quay, including its storage
-ExternalSecret.
-[Bootstrap and GitOps ownership](../docs/decisions/0046-hand-off-bootstrap-resources-to-gitops.md)
+and waits for the shared store and the ARO console credential. The
+standalone Argo CD Application reconciles the OIDC ExternalSecret on its
+first sync. Browser SSO becomes available after ESO delivers the credential.
+[OIDC credential ownership](../docs/decisions/0048-reconcile-the-argocd-oidc-external-secret.md)
 
 ```bash
 (cd ansible && ansible-playbook bootstrap.yaml --limit nmorey)
 ```
 
 For other providers, register `https://<argocd-host>/auth/callback` with the
-issuer and store the client credential in a backend accessible to External
+issuer and store the Argo CD client credential under
+`entra-console-client-secret` in the backend accessible to External
 Secrets. Set `secret_store`, `argocd_oidc`, and at least one of
 `argocd_oidc_admin_users` or `argocd_oidc_admin_groups` as inventory host
 variables or provide them with `-e @<file>`. Use the backend's ESO
-`spec.provider` object as `secret_store.provider`. Set the OIDC credential key
-in `argocd_oidc.remote_secret_key`. When the provider uses a Kubernetes
+`spec.provider` object as `secret_store.provider`. When the provider uses a Kubernetes
 service account, configure its reference and supply any
 `secret_store.service_account_annotations` needed for federation.
 [External Secrets providers](https://external-secrets.io/latest/provider/aws-secrets-manager/)
@@ -72,7 +72,6 @@ argocd_oidc:
   issuer: https://sso.example.com
   client_id: software-factory
   host: argocd.apps.example.com
-  remote_secret_key: factory/argocd/oidc-client-secret
 secret_store:
   provider:
     aws:
@@ -133,4 +132,4 @@ survives teardown. Terraform owns the Blob container and account.
 | `tasks/bootstrap-config.yaml` | Loads the selected cluster's bootstrap metadata and validates its shared secret store |
 | `tasks/argocd-oidc.yaml` | Validates the selected cluster's OIDC settings and administrator identities |
 | `tasks/aro-preparation.yaml` | Grants the OpenShift administrator binding and seeds the ARO operator pull secret |
-| `tasks/external-secrets.yaml` | Seeds External Secrets Operator as needed, configures the shared store, and waits for the sign-in Secrets |
+| `tasks/external-secrets.yaml` | Seeds External Secrets Operator, configures the shared store, and waits for the ARO console Secret |

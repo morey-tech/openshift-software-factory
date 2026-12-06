@@ -76,8 +76,10 @@ oc get clusterversion
 The ARO root registers the factory Argo CD Route's `/auth/callback` on the
 cluster's Entra app. After applying, export the Route host and non-secret OIDC
 and secret store settings to the profile. The export also includes the
-console credential reference. During bootstrap, External Secrets uses the cluster's
-federated identity to read the client credential from Key Vault. With Azure
+console credential reference. External Secrets uses the cluster's federated
+identity to read the client credential from the vault entry
+`entra-console-client-secret`. The Argo CD instance Application manages the
+ExternalSecret for Argo CD sign-in. With Azure
 CLI user authentication, Terraform exports the signed-in user's Entra object
 ID and username. Ansible matches the object ID against the ID token's `oid`
 claim for Argo CD RBAC and assigns the username the OpenShift `cluster-admin`

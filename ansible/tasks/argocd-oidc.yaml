@@ -6,8 +6,7 @@
       - argocd_oidc.issuer | default('') is match('^https://[^ ]+$')
       - argocd_oidc.client_id | default('') | length > 0
       - argocd_oidc.host | default('') is match('^[a-z0-9-]+([.][a-z0-9-]+)+$')
-      - argocd_oidc.remote_secret_key | default('') | length > 0
-    fail_msg: "Provide the OIDC issuer, client, Route hostname, and remote secret key for {{ inventory_hostname }}."
+    fail_msg: "Provide the OIDC provider name, issuer, client ID, and Route hostname for {{ inventory_hostname }}."
 
 - name: Verify the Argo CD administrator identities
   vars:

@@ -1,9 +1,9 @@
 # External Secrets
 
 Synchronizes secrets from external secret management systems into OpenShift.
-Ansible seeds the installation and waits for the Argo CD OIDC credential and
-ARO console credential. Argo CD takes over the operator installation and
-reconciles the Quay storage ExternalSecret after bootstrap.
+Ansible seeds the installation, configures the shared store, and waits for
+the ARO console credential. Argo CD takes over the operator installation and
+reconciles the Argo CD OIDC and Quay storage ExternalSecrets.
 [Bootstrap guide](../../ansible/README.md)
 
 - `operator/` — GitOps Application configuration, Subscription, and OperatorGroup

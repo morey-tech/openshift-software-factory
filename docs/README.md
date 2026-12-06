@@ -20,3 +20,4 @@
   - [Argo CD administrator access with Entra user IDs](decisions/0045-authorize-argocd-administrators-with-entra-user-ids.md)
   - [GitOps ownership after bootstrap](decisions/0046-hand-off-bootstrap-resources-to-gitops.md)
   - [Cluster deployment handoff and artifact cleanup](decisions/0047-prepare-cluster-profiles-for-bootstrap-with-make.md)
+  - [Argo CD OIDC credential reconciliation](decisions/0048-reconcile-the-argocd-oidc-external-secret.md)

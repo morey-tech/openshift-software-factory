@@ -26,13 +26,14 @@ cluster and supplied by different identity providers.
 
 ## Decision Outcome
 
-Ansible installs External Secrets Operator first and configures a store and
-ExternalSecret for the OIDC credential. The shared factory store accepts
+Ansible installs External Secrets Operator first and configures the shared
+factory store. The store accepts
 references from the Argo CD and Quay namespaces. External Secrets reads the
-configured backend and owns the Kubernetes Secret. After the Secret syncs,
-Ansible configures Argo CD with the selected cluster's issuer, client, Route
-hostname, and administrator policy. The standalone Application preserves the
-OIDC configuration, RBAC policy and scopes, and Route hostname during sync.
+configured backend and owns the Kubernetes Secret. Ansible configures Argo
+CD with the selected cluster's issuer, client, Route hostname, and
+administrator policy. The standalone Application preserves these settings
+and deploys the OIDC ExternalSecret.
+[OIDC credential ownership](0048-reconcile-the-argocd-oidc-external-secret.md)
 This supersedes [ADR-0006](0006-cluster-admins-group-for-argocd-rbac.md).
 
 For ARO HCP, the Terraform root registers the factory Argo CD callback on the

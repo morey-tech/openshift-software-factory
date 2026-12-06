@@ -15,11 +15,13 @@ delivers the OpenShift console credential from Key Vault.
 ## Argo CD sign-in
 
 Ansible installs Argo CD and configures direct OIDC. Supply a registered
-callback, a client credential in an external secret store, and administrator
-user or group claim values for the selected cluster. Bootstrap needs access
-to the Red Hat operator catalog and starts External Secrets before Argo CD. The ARO
-Terraform profile registers the callback on its Entra application and stores
-the credential in Key Vault. Terraform looks up the bootstrap user's Entra
+callback, an `entra-console-client-secret` client credential in the
+external secret backend, and administrator user or group claim values for
+the selected cluster. Bootstrap needs access to the Red Hat operator catalog
+and starts ESO before Argo CD. The standalone Argo CD Application deploys the
+ExternalSecret for browser sign-in. The ARO Terraform profile registers the
+callback on its Entra application and writes the credential to Key Vault.
+Terraform looks up the bootstrap user's Entra
 object ID and username. Ansible grants Argo CD admin access through the ID
 token's `oid` claim and binds the username to OpenShift `cluster-admin`.
 [Ansible bootstrap guide](../ansible/README.md#usage) · [ARO external authentication](https://learn.microsoft.com/en-us/azure/openshift/howto-configure-external-authentication#configure-authentication-and-authorization-in-openshift)

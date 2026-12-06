@@ -66,6 +66,15 @@
       delay: 10
 
     # --- OpenShift GitOps Instance ---
+    - name: Create the Argo CD namespace
+      kubernetes.core.k8s:
+        state: present
+        definition:
+          apiVersion: v1
+          kind: Namespace
+          metadata:
+            name: openshift-gitops
+
     - name: Apply ClusterRole for Argo CD
       kubernetes.core.k8s:
         state: present
@@ -98,32 +107,6 @@
         state: present
         merge_type: [merge]
         definition: "{{ argocd_base | combine(argocd_overrides, recursive=true) }}"
-
-    - name: Wait for ArgoCD instance to be ready
-      kubernetes.core.k8s_info:
-        api_version: argoproj.io/v1beta1
-        kind: ArgoCD
-        name: software-factory-argocd
-        namespace: openshift-gitops
-      register: argocd_result
-      until:
-        - argocd_result.resources | length > 0
-        - argocd_result.resources[0].status.phase | default('') == 'Available'
-      retries: 30
-      delay: 10
-
-    - name: Verify the Argo CD Route matches the registered callback host
-      kubernetes.core.k8s_info:
-        api_version: route.openshift.io/v1
-        kind: Route
-        name: software-factory-argocd-server
-        namespace: openshift-gitops
-      register: argocd_route
-      until:
-        - argocd_route.resources | length == 1
-        - argocd_route.resources[0].spec.host == argocd_oidc.host
-      retries: 30
-      delay: 10
 
     # --- openshift-gitops-instance Application (standalone) ---
     # Applied outside the bootstrap root Application so it is not in the cascade
@@ -170,6 +153,32 @@
                 selfHeal: true
                 prune: true
 
+    - name: Wait for ArgoCD instance to be ready
+      kubernetes.core.k8s_info:
+        api_version: argoproj.io/v1beta1
+        kind: ArgoCD
+        name: software-factory-argocd
+        namespace: openshift-gitops
+      register: argocd_result
+      until:
+        - argocd_result.resources | length > 0
+        - argocd_result.resources[0].status.phase | default('') == 'Available'
+      retries: 30
+      delay: 10
+
+    - name: Verify the Argo CD Route matches the registered callback host
+      kubernetes.core.k8s_info:
+        api_version: route.openshift.io/v1
+        kind: Route
+        name: software-factory-argocd-server
+        namespace: openshift-gitops
+      register: argocd_route
+      until:
+        - argocd_route.resources | length == 1
+        - argocd_route.resources[0].spec.host == argocd_oidc.host
+      retries: 30
+      delay: 10
+
     - name: Wait for AppProjects to exist from openshift-gitops-instance Application
       kubernetes.core.k8s_info:
         api_version: argoproj.io/v1alpha1
@@ -215,4 +224,6 @@
     # --- Output ---
     - name: Print Argo CD URL
       ansible.builtin.debug:
-        msg: "Argo CD is available at: https://{{ argocd_route.resources[0].spec.host }}"
+        msg: >-
+          Argo CD is available at https://{{ argocd_route.resources[0].spec.host }}.
+          SSO becomes available when the Argo CD OIDC ExternalSecret is ready.

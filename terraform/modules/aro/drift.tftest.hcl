@@ -176,6 +176,11 @@ run "create_baseline" {
   }
 
   assert {
+    condition     = output.entra_client_secret_name == "entra-console-client-secret"
+    error_message = "Publish the Entra client credential under the backend key used by the Argo CD ExternalSecret."
+  }
+
+  assert {
     condition     = one(output.entra_bootstrap_admin_user_ids) == "00000000-0000-0000-0000-000000000003"
     error_message = "Export the directory object ID of the profile's Entra bootstrap administrator."
   }

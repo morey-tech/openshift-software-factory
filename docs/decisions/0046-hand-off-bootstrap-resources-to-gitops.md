@@ -35,11 +35,13 @@ cluster consumers can keep using it.
 [Argo CD resource retention](https://argo-cd.readthedocs.io/en/stable/user-guide/sync-options/#no-resource-deletion)
 
 Ansible supplies the ESO runtime settings, the profile-specific workload
-identity and shared store, and the initial OpenShift console and Argo CD
-ExternalSecrets. The pull secret, OpenShift admin binding, and Argo CD entry
+identity and shared store, and the OpenShift console ExternalSecret. The
+standalone Argo CD Application reconciles the Argo CD OIDC ExternalSecret.
+The pull secret, OpenShift admin binding, and Argo CD entry
 points also stay in bootstrap because they depend on the prepared profile
 or are needed to start and recover GitOps. The OpenShift GitOps operator and
 shared Argo CD instance settings already reconcile from Git.
+[OIDC credential ownership](0048-reconcile-the-argocd-oidc-external-secret.md)
 
 Argo CD alone applies the Quay operator and instance, including the
 ExternalSecret for storage. The infrastructure profile publishes the rendered
@@ -58,11 +60,12 @@ sync retries allow time for OLM to install the Quay CRD.
 
 ### Confirmation
 
-On a fresh cluster, verify Ansible waits for sign-in Secrets and seeds the
-root Application. Verify Argo CD adopts the existing ESO Subscription and
-that the Quay ExternalSecret reaches `Ready=True` before the QuayRegistry is
-created. After a factory teardown, verify the ESO Subscription remains and
-the Quay Application is removed.
+On a fresh cluster, verify Ansible waits for the shared store and ARO console
+credential before seeding the GitOps Applications. Verify Argo CD adopts the
+existing ESO Subscription, syncs its OIDC ExternalSecret, and waits for
+Quay's ExternalSecret to reach `Ready=True` before creating the QuayRegistry.
+After a factory teardown, verify the ESO Subscription remains and the Quay
+Application is removed.
 
 ## Pros and Cons of the Options
 

@@ -38,14 +38,13 @@ output "entra_bootstrap_admin_username" { value = module.aro.entra_bootstrap_adm
 output "entra_web_redirect_uris" { value = module.aro.entra_web_redirect_uris }
 
 output "argocd_oidc" {
-  description = "Non-secret Argo CD OIDC settings and client secret name."
+  description = "Non-secret Argo CD OIDC settings for the cluster profile."
   value = contains(keys(module.aro.oidc_web_hosts), "argocd") ? {
-    provider_name     = "Microsoft Entra ID"
-    issuer            = module.aro.entra_issuer_url
-    client_id         = module.aro.entra_client_id
-    host              = module.aro.oidc_web_hosts.argocd
-    rbac_scopes       = ["groups", "oid"]
-    remote_secret_key = module.aro.entra_client_secret_name
+    provider_name = "Microsoft Entra ID"
+    issuer        = module.aro.entra_issuer_url
+    client_id     = module.aro.entra_client_id
+    host          = module.aro.oidc_web_hosts.argocd
+    rbac_scopes   = ["groups", "oid"]
   } : null
 }
 

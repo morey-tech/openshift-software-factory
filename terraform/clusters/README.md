@@ -36,8 +36,9 @@ export and temporary export files, hosts snippet, and `*.tfplan` files from
 this profile. Keep profile inputs and the Red Hat `pull-secret.txt` here for
 the next deployment.
 
-Every ARO profile provisions a dedicated Blob account and container for the
-factory Quay registry. With external authentication enabled, the ARO root
+Every ARO profile provisions dedicated Blob storage for Quay and private
+PostgreSQL, Redis, and Blob services for GitLab. Destroying the profile removes
+these services and their data. With external authentication enabled, the ARO root
 looks up the bootstrap user in Entra. The `bootstrap-config` target writes the
 user's object ID for Argo CD RBAC and the username for OpenShift RBAC to
 `bootstrap.json`.

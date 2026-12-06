@@ -22,3 +22,4 @@
   - [Cluster deployment handoff and artifact cleanup](decisions/0047-prepare-cluster-profiles-for-bootstrap-with-make.md)
   - [Argo CD OIDC credential reconciliation](decisions/0048-reconcile-the-argocd-oidc-external-secret.md)
   - [Minimum Ansible bootstrap boundary](decisions/0049-limit-ansible-to-the-gitops-bootstrap.md)
+  - [Managed services for GitLab](decisions/0050-provision-managed-services-for-gitlab.md)

@@ -130,3 +130,8 @@ make -C terraform cluster.my-cluster.destroy
 The destroy target starts deletion immediately. It handles the hosted
 control plane's last-node-pool restriction by letting Azure delete the final
 pool with the cluster. [Teardown script](scripts/destroy.sh)
+
+After Terraform completes teardown, Make removes the profile's kubeconfig,
+bootstrap export and temporary export files, generated hosts snippet, and
+saved `*.tfplan` files. The profile inputs and local pull secret are
+available when you deploy the profile again.

@@ -11,6 +11,8 @@ setup:
 
 destroy: init
 	bash "$(SCRIPTS)/destroy.sh"
+	rm -f -- "$(CLUSTER_DIR)/kubeconfig" "$(CLUSTER_DIR)/bootstrap.json" \
+	  "$(CLUSTER_DIR)/operator-hosts.snippet" "$(CLUSTER_DIR)"/.bootstrap.* "$(CLUSTER_DIR)"/*.tfplan
 
 versions: check-profile
 	bash "$(SCRIPTS)/versions.sh"

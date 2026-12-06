@@ -31,6 +31,10 @@ Saved plans and state can contain credentials.
 
 The `deploy` target applies the profile, writes `kubeconfig` and
 `bootstrap.json` here, and prints the cluster-specific Ansible command.
+After a successful ARO `destroy`, Make removes the kubeconfig, bootstrap
+export and temporary export files, hosts snippet, and `*.tfplan` files from
+this profile. Keep profile inputs and the Red Hat `pull-secret.txt` here for
+the next deployment.
 
 Every ARO profile provisions a dedicated Blob account and container for the
 factory Quay registry. With external authentication enabled, the ARO root

@@ -23,7 +23,9 @@ make -C terraform cluster.my-cluster.deploy
 
 The `deploy` target applies the selected profile, writes its kubeconfig and
 `bootstrap.json`, and prints the Ansible command to run next. Use `apply`
-for infrastructure changes alone.
+for infrastructure changes alone. After a successful ARO `destroy`, Make
+removes the profile's generated access files and saved plans. The profile's
+pull-secret file stays available for reuse.
 
 The Makefile selects the platform root and uses the selected profile's
 `infrastructure.tfstate` and `.terraform/` directory. Local state and saved

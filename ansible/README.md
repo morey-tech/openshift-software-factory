@@ -11,7 +11,7 @@ preparation first. [ARO HCP preparation](../terraform/modules/aro/README.md) · 
 Before running either playbook, ensure:
 
 1. **Cluster access** — provide a kubeconfig with bootstrap permissions for the selected cluster. Each inventory host runs locally and uses `terraform/clusters/<profile>/kubeconfig` by default. [Cluster profile selection](../docs/decisions/0039-select-ansible-targets-by-cluster-profile.md)
-2. **Argo CD sign-in** — supply the selected cluster's OIDC application settings, external secret store settings, and the group claim values allowed to administer Argo CD.
+2. **Argo CD sign-in** — supply the selected cluster's OIDC application settings, external secret store settings, and the user or group claim values allowed to administer Argo CD.
 3. **Cluster requirements** — review the Ansible dependencies and the prerequisites for the components you plan to deploy. [Cluster prerequisites](../docs/prerequisites.md)
 
 ## Usage
@@ -23,16 +23,16 @@ path of its kubeconfig. Keep kubeconfig files outside Git.
 
 For ARO, apply the profile with external authentication enabled. Terraform
 registers the Argo CD callback on the cluster's Entra application, stores its
-client secret in Key Vault, and creates the Entra security group
-`<cluster-name>-argocd-admins`. With Azure CLI user authentication, Terraform
-adds the signed-in user to the group. Ansible binds the same Entra username
-to OpenShift `cluster-admin` using the temporary admin kubeconfig. For a
-deployment using a service principal, set `aro.bootstrap_admin_user_object_id`
-to the intended Entra user's object ID in the profile.
+client secret in Key Vault. With Azure CLI user authentication, Terraform
+looks up the signed-in user's object ID and username. Ansible matches the
+object ID against the Entra ID token's `oid` claim for Argo CD and binds the
+username to OpenShift `cluster-admin` using the temporary admin kubeconfig.
+Set `aro.bootstrap_admin_user_object_id` to select a specific Entra user,
+including for deployments using a service principal.
 [ARO preparation guide](../terraform/modules/aro/README.md#prepare-the-cluster-for-ansible)
 
 From the repository root, use your Azure CLI session to obtain a kubeconfig
-and export the applied profile settings, including the group's object ID and
+and export the applied profile settings, including the user's object ID and
 the OpenShift administrator's username.
 
 ```bash
@@ -53,9 +53,9 @@ from Key Vault.
 ```
 
 For other providers, register `https://<argocd-host>/auth/callback` with the
-issuer, configure it to include the `groups` claim in ID tokens, and store
-the client credential in a backend accessible to External Secrets. Set
-`secret_store`, `argocd_oidc`, and `argocd_oidc_admin_groups` as inventory host
+issuer and store the client credential in a backend accessible to External
+Secrets. Set `secret_store`, `argocd_oidc`, and at least one of
+`argocd_oidc_admin_users` or `argocd_oidc_admin_groups` as inventory host
 variables or provide them with `-e @<file>`. Use the backend's ESO
 `spec.provider` object as `secret_store.provider`. Set the OIDC credential key
 in `argocd_oidc.remote_secret_key`. When the provider uses a Kubernetes
@@ -86,10 +86,14 @@ argocd_oidc_admin_groups:
   - factory-admins
 ```
 
-Use `argocd_oidc.requested_scopes` or `argocd_oidc.requested_id_token_claims`
-when the issuer needs additional scopes or explicit claim requests. External
-Secrets refreshes the Argo CD Secret every hour. Rotate the credential in the
-external store using the same key.
+Use stable user claim values or dedicated group claim values in the admin
+lists. Argo CD checks the token subject and the claims listed in
+`argocd_oidc.rbac_scopes`, a list of claim names that defaults to `[groups]`. Configure the
+issuer to emit the chosen claims. Use `argocd_oidc.requested_scopes` or
+`argocd_oidc.requested_id_token_claims` when the issuer needs additional
+OAuth scopes or explicit claim requests. External Secrets refreshes the
+Argo CD Secret every hour. Rotate the credential in the external store using
+the same key.
 
 Every profile supplies external object storage for Quay. ARO exports these
 settings automatically. When preparing a cluster elsewhere, provide
@@ -122,7 +126,7 @@ survives teardown. Terraform owns the Blob container and account.
 | `inventory/hosts.yml` | Lists cluster profiles and their kubeconfig locations |
 | `tasks/select-cluster.yaml` | Verifies the selected profile and kubeconfig before either playbook contacts the cluster |
 | `tasks/bootstrap-config.yaml` | Loads the selected cluster's bootstrap metadata and validates its shared secret store |
-| `tasks/argocd-oidc.yaml` | Validates the selected cluster's OIDC settings and administrator groups |
+| `tasks/argocd-oidc.yaml` | Validates the selected cluster's OIDC settings and administrator identities |
 | `tasks/quay-storage.yaml` | Validates external object storage settings and checks for an existing registry |
 | `tasks/aro-preparation.yaml` | Grants the OpenShift administrator binding and seeds the ARO operator pull secret |
 | `tasks/external-secrets.yaml` | Starts External Secrets Operator, configures the shared store, and waits for its Secrets |

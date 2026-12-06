@@ -5,6 +5,11 @@ date: 2026-12-06
 
 # Store bootstrap inputs with the cluster profile
 
+[ADR-0045](0045-authorize-argocd-administrators-with-entra-user-ids.md)
+supersedes the Entra group provisioning and authorization described here.
+Bootstrap still reads the selected profile's export and uses the pull secret
+and API certificate defaults in this record.
+
 ## Context and Problem Statement
 
 Ansible already selects a cluster by profile and reads its kubeconfig and

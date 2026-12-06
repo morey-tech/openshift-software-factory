@@ -40,20 +40,18 @@ output "entra_web_redirect_uris" { value = module.aro.entra_web_redirect_uris }
 output "argocd_oidc" {
   description = "Non-secret Argo CD OIDC settings and client secret name."
   value = contains(keys(module.aro.oidc_web_hosts), "argocd") ? {
-    provider_name = "Microsoft Entra ID"
-    issuer        = module.aro.entra_issuer_url
-    client_id     = module.aro.entra_client_id
-    host          = module.aro.oidc_web_hosts.argocd
-    requested_id_token_claims = {
-      groups = { essential = true }
-    }
+    provider_name     = "Microsoft Entra ID"
+    issuer            = module.aro.entra_issuer_url
+    client_id         = module.aro.entra_client_id
+    host              = module.aro.oidc_web_hosts.argocd
+    rbac_scopes       = ["groups", "oid"]
     remote_secret_key = module.aro.entra_client_secret_name
   } : null
 }
 
-output "argocd_oidc_admin_groups" {
-  description = "Entra security group object IDs used for Argo CD RBAC."
-  value       = module.aro.argocd_admin_group_ids
+output "argocd_oidc_admin_users" {
+  description = "Entra user object IDs to match against the Argo CD ID token's oid claim."
+  value       = module.aro.entra_bootstrap_admin_user_ids
 }
 
 output "secret_store" {

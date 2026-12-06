@@ -106,13 +106,6 @@ mock_provider "azuread" {
     }
   }
 
-  mock_resource "azuread_group_without_members" {
-    defaults = {
-      id        = "/groups/00000000-0000-0000-0000-000000000010"
-      object_id = "00000000-0000-0000-0000-000000000010"
-    }
-  }
-
   mock_resource "azuread_application" {
     defaults = {
       id        = "/applications/00000000-0000-0000-0000-000000000008"
@@ -183,8 +176,8 @@ run "create_baseline" {
   }
 
   assert {
-    condition     = one(output.argocd_admin_group_ids) == "00000000-0000-0000-0000-000000000010"
-    error_message = "Export the directory object ID of the profile's Argo CD security group."
+    condition     = one(output.entra_bootstrap_admin_user_ids) == "00000000-0000-0000-0000-000000000003"
+    error_message = "Export the directory object ID of the profile's Entra bootstrap administrator."
   }
 
   assert {

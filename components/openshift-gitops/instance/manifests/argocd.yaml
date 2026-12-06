@@ -81,7 +81,7 @@ spec:
       apiKey: true
       tokenLifetime: "0"  # non-expiring
 
-  # Bootstrap adds role mappings for the cluster's OIDC administrator groups.
+  # Bootstrap adds role mappings for the cluster's OIDC administrator identities.
   rbac:
     defaultPolicy: ""
     policy: |

@@ -31,9 +31,9 @@ Saved plans and state can contain credentials.
 
 Every ARO profile provisions a dedicated Blob account and container for the
 factory Quay registry. With external authentication enabled, the ARO root
-provisions `<cluster-name>-argocd-admins` in Entra and adds the bootstrap
-user. The `bootstrap-config` target writes the group's object ID and the
-user's username to `bootstrap.json` for Ansible.
+looks up the bootstrap user in Entra. The `bootstrap-config` target writes the
+user's object ID for Argo CD RBAC and the username for OpenShift RBAC to
+`bootstrap.json`.
 [Ansible bootstrap guide](../../ansible/README.md#usage) · [Quay storage decision](../../docs/decisions/0041-use-external-object-storage-for-quay.md)
 
 [Provision and prepare ARO](../modules/aro/README.md)

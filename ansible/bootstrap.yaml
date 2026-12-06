@@ -89,10 +89,11 @@
             server:
               host: "{{ argocd_oidc.host }}"
             rbac:
+              scopes: "{{ argocd_oidc.rbac_scopes | default(['groups']) | to_json }}"
               policy: |
                 {{ argocd_base.spec.rbac.policy | trim }}
-                {% for group in argocd_oidc_admin_groups | unique %}
-                g, {{ group | trim }}, role:admin
+                {% for subject in (argocd_oidc_admin_users + argocd_oidc_admin_groups) | map('trim') | unique %}
+                g, {{ subject }}, role:admin
                 {% endfor %}
       kubernetes.core.k8s:
         state: present
@@ -161,6 +162,7 @@
                 jsonPointers:
                   - /spec/oidcConfig
                   - /spec/rbac/policy
+                  - /spec/rbac/scopes
                   - /spec/server/host
             syncPolicy:
               syncOptions:

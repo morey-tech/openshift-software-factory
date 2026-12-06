@@ -124,9 +124,9 @@ output "entra_client_id" {
   value       = var.cluster.enable_external_auth ? module.entra[0].client_id : null
 }
 
-output "argocd_admin_group_ids" {
-  description = "Entra object IDs authorized as Argo CD administrators."
-  value       = var.cluster.enable_external_auth ? module.entra[0].argocd_admin_group_ids : []
+output "entra_bootstrap_admin_user_ids" {
+  description = "Entra user object IDs to authorize as Argo CD administrators."
+  value       = var.cluster.enable_external_auth ? module.entra[0].bootstrap_admin_user_ids : []
 }
 
 output "entra_bootstrap_admin_username" {

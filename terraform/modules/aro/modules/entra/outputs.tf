@@ -8,9 +8,9 @@ output "application_object_id" {
   value       = azuread_application.this.object_id
 }
 
-output "argocd_admin_group_ids" {
-  description = "Entra object IDs for the provisioned Argo CD administrator group."
-  value       = azuread_group_without_members.argocd_admins[*].object_id
+output "bootstrap_admin_user_ids" {
+  description = "Entra directory object ID of the bootstrap administrator, when configured."
+  value       = data.azuread_user.bootstrap_admin[*].object_id
 }
 
 output "bootstrap_admin_username" {

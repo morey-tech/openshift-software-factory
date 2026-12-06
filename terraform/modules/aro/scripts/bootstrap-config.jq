@@ -1,7 +1,7 @@
 {
   secret_store: .secret_store.value,
   argocd_oidc: .argocd_oidc.value,
-  argocd_oidc_admin_groups: (.argocd_oidc_admin_groups.value // []),
+  argocd_oidc_admin_users: (.argocd_oidc_admin_users.value // []),
   quay_storage: .quay_storage.value,
   aro_openshift_admin_username: .entra_bootstrap_admin_username.value,
   aro_console_secret: {
@@ -12,4 +12,5 @@
 | select(
     (.secret_store | type) == "object"
     and (.quay_storage | type) == "object"
+    and (.argocd_oidc == null or (.argocd_oidc_admin_users | length) > 0)
   )

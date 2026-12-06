@@ -74,13 +74,12 @@ cluster's Entra app. After applying, export the Route host and non-secret OIDC
 and secret store settings to the profile. The export also includes the
 console credential reference and the settings for Quay's dedicated Azure
 Blob container. During bootstrap, External Secrets uses the cluster's
-federated identity to read the client credential from Key Vault. Terraform
-creates `<cluster-name>-argocd-admins` alongside the Entra app. With Azure
-CLI user authentication, Terraform adds the signed-in user to the group.
-Ansible uses the exported group ID for Argo CD RBAC and assigns the
-exported Entra username the OpenShift `cluster-admin` role. For service
-principal deployments, set `aro.bootstrap_admin_user_object_id` in the
-cluster profile to select the initial user.
+federated identity to read the client credential from Key Vault. With Azure
+CLI user authentication, Terraform exports the signed-in user's Entra object
+ID and username. Ansible matches the object ID against the ID token's `oid`
+claim for Argo CD RBAC and assigns the username the OpenShift `cluster-admin`
+role. Set `aro.bootstrap_admin_user_object_id` in the cluster profile to pin
+the initial user across deployers or when using a service principal.
 [Ansible bootstrap guide](../../../ansible/README.md#usage)
 
 ```bash

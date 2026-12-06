@@ -17,7 +17,7 @@ The `software-factory-argocd` instance is configured with:
 - **Aggregated ClusterRoles:** enabled — permissions managed via label-based aggregation
 - **Kustomize:** Helm support enabled (`--enable-helm`)
 - **SSO:** Direct OIDC configured by Ansible from the selected cluster's identity provider settings
-- **RBAC:** OIDC group claims mapped to `role:admin`, with exec allowed for admins
+- **RBAC:** Selected OIDC user or group claim values map to `role:admin`, with exec allowed for admins
 - **Web terminal:** Pod exec enabled (`bash`, `sh`)
 - **Route:** Server route enabled for external access
 - **Developer Hub access:** The `rhdh` local user can read application and project status
@@ -25,7 +25,7 @@ The `software-factory-argocd` instance is configured with:
 - **Monitoring/Prometheus/Grafana:** Disabled
 
 The standalone Application preserves the OIDC configuration, Route hostname,
-and group policy supplied by Ansible during sync. External Secrets Operator
+RBAC policy, and RBAC scopes supplied by Ansible during sync. External Secrets Operator
 synchronizes the referenced OIDC client Secret into `openshift-gitops`.
 [Bootstrap guide](../../../ansible/README.md)
 

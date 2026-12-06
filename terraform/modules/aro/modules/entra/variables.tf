@@ -19,8 +19,8 @@ variable "additional_web_redirect_uris" {
   default     = []
 }
 
-variable "create_argocd_admin_group" {
-  description = "Provision a dedicated Entra security group for Argo CD administrators."
+variable "lookup_bootstrap_admin" {
+  description = "Resolve the Entra user for the initial OpenShift and Argo CD access grants."
   type        = bool
   default     = false
 }

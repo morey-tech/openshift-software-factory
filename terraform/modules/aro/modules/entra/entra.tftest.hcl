@@ -61,16 +61,16 @@ run "registers_console_and_cli_callbacks" {
   }
 
   assert {
-    condition     = length(output.argocd_admin_group_ids) == 0
-    error_message = "A console-only Entra configuration must have no Argo CD admin group."
+    condition     = length(output.bootstrap_admin_user_ids) == 0
+    error_message = "A console-only Entra configuration must have no Argo CD bootstrap administrator."
   }
 }
 
-run "configures_argocd_callback_and_admin_group" {
+run "configures_argocd_callback_and_bootstrap_user" {
   command = plan
 
   variables {
-    create_argocd_admin_group = true
+    lookup_bootstrap_admin = true
     additional_web_redirect_uris = [
       "https://software-factory-argocd-server-openshift-gitops.apps.aro.test-cluster.3lzd.uksouth.aroapp-hcp.io/auth/callback",
       "http://localhost:8000/",
@@ -88,21 +88,11 @@ run "configures_argocd_callback_and_admin_group" {
 
   assert {
     condition = (
-      azuread_group_without_members.argocd_admins[0].display_name == "test-cluster-argocd-admins" &&
-      azuread_group_without_members.argocd_admins[0].security_enabled &&
-      azuread_group_without_members.argocd_admins[0].prevent_duplicate_names &&
-      contains(azuread_group_without_members.argocd_admins[0].owners, data.azuread_client_config.current.object_id)
-    )
-    error_message = "The cluster's Argo CD administration group must be a dedicated Entra security group owned by the deployer."
-  }
-
-  assert {
-    condition = (
-      azuread_group_member.bootstrap_admin[0].member_object_id == data.azuread_client_config.current.object_id &&
+      one(output.bootstrap_admin_user_ids) == data.azuread_client_config.current.object_id &&
       output.bootstrap_admin_username == "bootstrap@example.com" &&
       output.console_secret_target_name == "entra-console-openshift-console"
     )
-    error_message = "Use the deploying user for both Argo CD membership and the OpenShift bootstrap binding."
+    error_message = "Use the deploying user for the Argo CD admin mapping and the OpenShift bootstrap binding."
   }
 }
 
@@ -110,12 +100,12 @@ run "uses_explicit_bootstrap_admin" {
   command = plan
 
   variables {
-    create_argocd_admin_group      = true
+    lookup_bootstrap_admin         = true
     bootstrap_admin_user_object_id = "00000000-0000-0000-0000-000000000004"
   }
 
   assert {
-    condition     = azuread_group_member.bootstrap_admin[0].member_object_id == var.bootstrap_admin_user_object_id
-    error_message = "An explicitly selected Entra user must receive the bootstrap membership."
+    condition     = one(output.bootstrap_admin_user_ids) == var.bootstrap_admin_user_object_id
+    error_message = "Export the explicitly selected Entra user's object ID for Argo CD administration."
   }
 }

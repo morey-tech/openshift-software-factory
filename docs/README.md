@@ -13,3 +13,4 @@
   - [Separate Terraform state for each cluster](decisions/0038-isolate-terraform-state-per-cluster.md)
   - [Ansible target selection by cluster profile](decisions/0039-select-ansible-targets-by-cluster-profile.md)
   - [Direct OIDC for the factory Argo CD instance](decisions/0040-bootstrap-argocd-with-direct-oidc.md)
+  - [External object storage for Quay](decisions/0041-use-external-object-storage-for-quay.md)

@@ -5,6 +5,8 @@ date: 2026-03-21
 
 # Quay Registry Component Configuration
 
+The current factory supplies external object storage. [ADR-0041](0041-use-external-object-storage-for-quay.md) updates the object storage decision below.
+
 ## Context and Problem Statement
 
 The QuayRegistry custom resource exposes a `spec.components` list that controls which sub-services the Quay Operator provisions and manages. Each component can be set to `managed: true` (operator-provisioned) or `managed: false` (externally supplied). The software factory needs a container registry that build pipelines can push images to, the OpenShift cluster can pull images from, and that integrates with the planned ACS security gate. Which components should be managed by the operator, and which (if any) should be left unmanaged?

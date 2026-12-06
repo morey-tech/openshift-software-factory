@@ -29,14 +29,15 @@ kubeconfig, prepare Red Hat operator image access, and export the OIDC settings.
 ```bash
 make -C terraform cluster.nmorey.kubeconfig
 make -C terraform cluster.nmorey.pull-secret
-make -C terraform cluster.nmorey.argocd-oidc
+make -C terraform cluster.nmorey.bootstrap-config
 ```
 
-The OIDC target writes `terraform/clusters/nmorey/argocd-oidc.json` with the
-issuer, client ID, Route hostname, Key Vault address, workload identity
-settings, and secret name. Bootstrap installs External Secrets Operator first
-and waits for it to sync the OIDC credential into `openshift-gitops` before
-starting Argo CD. Use the Entra security group object ID for
+The export writes the `secret_store`, `argocd_oidc`, and `quay_storage`
+Terraform outputs to `terraform/clusters/nmorey/bootstrap.json`. ARO supplies
+the store and storage outputs even when you supply your own OIDC settings. Bootstrap installs
+External Secrets Operator first and uses the shared store to sync the OIDC
+credential and Quay configuration bundle. The Quay Application uses the
+profile's Azure Blob container. Use the Entra security group object ID for
 `argocd_oidc_admin_groups`.
 
 ```bash
@@ -47,11 +48,12 @@ starting Argo CD. Use the Entra security group object ID for
 For other providers, register `https://<argocd-host>/auth/callback` with the
 issuer, configure it to include the `groups` claim in ID tokens, and store
 the client credential in a backend accessible to External Secrets. Set
-`argocd_oidc` and `argocd_oidc_admin_groups` as inventory host variables or
-provide them with `-e @<file>`. Use the backend's ESO `spec.provider` object
-as `secret_store_provider` and the backend's key as `remote_secret_key`.
-When the provider uses a Kubernetes service account, configure its reference
-and supply any `service_account_annotations` needed for federation.
+`secret_store`, `argocd_oidc`, and `argocd_oidc_admin_groups` as inventory host
+variables or provide them with `-e @<file>`. Use the backend's ESO
+`spec.provider` object as `secret_store.provider`. Set the OIDC credential key
+in `argocd_oidc.remote_secret_key`. When the provider uses a Kubernetes
+service account, configure its reference and supply any
+`secret_store.service_account_annotations` needed for federation.
 [External Secrets providers](https://external-secrets.io/latest/provider/aws-secrets-manager/)
 
 ```yaml
@@ -61,7 +63,8 @@ argocd_oidc:
   client_id: software-factory
   host: argocd.apps.example.com
   remote_secret_key: factory/argocd/oidc-client-secret
-  secret_store_provider:
+secret_store:
+  provider:
     aws:
       service: SecretsManager
       region: us-east-1
@@ -81,6 +84,13 @@ when the issuer needs additional scopes or explicit claim requests. External
 Secrets refreshes the Argo CD Secret every hour. Rotate the credential in the
 external store using the same key.
 
+Every profile supplies external object storage for Quay. ARO exports these
+settings automatically. When preparing a cluster elsewhere, provide
+`quay_storage` alongside `secret_store` and `argocd_oidc`. Set its
+`driver` to a Quay storage driver, `options` to the driver's non-secret
+configuration, and `credentials` to a map from driver option names to keys
+in the same secret backend. [Quay storage decision](../docs/decisions/0041-use-external-object-storage-for-quay.md)
+
 Both playbooks require an exact inventory hostname in `--limit` and a readable
 kubeconfig before running cluster tasks. Set `K8S_AUTH_VERIFY_SSL=true` to
 verify the API certificate with the trust from the kubeconfig.
@@ -93,7 +103,8 @@ repository root.
 ```
 
 Teardown waits for the targeted namespaces to terminate and removes the
-factory OIDC store. External Secrets Operator remains available to the cluster.
+factory secret store. The operator stays available to the cluster, and
+Terraform owns the Blob container and account.
 
 ## Contents
 
@@ -103,5 +114,8 @@ factory OIDC store. External Secrets Operator remains available to the cluster.
 | `teardown.yaml` | Deletes the root Application (cascade), the standalone `openshift-gitops-instance` Application, project CSVs, and project namespaces in the correct order |
 | `inventory/hosts.yml` | Lists cluster profiles and their kubeconfig locations |
 | `tasks/select-cluster.yaml` | Verifies the selected profile and kubeconfig before either playbook contacts the cluster |
-| `tasks/argocd-oidc.yaml` | Loads and validates the selected cluster's OIDC and secret store settings |
-| `tasks/external-secrets.yaml` | Starts External Secrets Operator, configures the selected backend, and waits for the OIDC Secret |
+| `tasks/bootstrap-config.yaml` | Loads the selected cluster's bootstrap metadata and validates its shared secret store |
+| `tasks/argocd-oidc.yaml` | Validates the selected cluster's OIDC settings and administrator groups |
+| `tasks/quay-storage.yaml` | Validates external object storage settings and checks for an existing registry |
+| `tasks/external-secrets.yaml` | Starts External Secrets Operator, configures the shared store, and waits for its Secrets |
+| `templates/quay-storage-external-secret.yaml.j2` | Renders the ExternalSecret that supplies Quay's configuration bundle |

@@ -1,0 +1,28 @@
+---
+- name: Load the profile's bootstrap settings
+  vars:
+    bootstrap_file: "{{ playbook_dir }}/../terraform/clusters/{{ inventory_hostname }}/bootstrap.json"
+  ansible.builtin.include_vars:
+    file: "{{ bootstrap_file }}"
+    name: profile_bootstrap
+  when:
+    - argocd_oidc is not defined or secret_store is not defined or quay_storage is not defined
+    - bootstrap_file is file
+
+- name: Resolve the selected cluster's bootstrap settings
+  ansible.builtin.set_fact:
+    argocd_oidc: "{{ argocd_oidc | default(profile_bootstrap.argocd_oidc | default({}, true)) }}"
+    secret_store: "{{ secret_store | default(profile_bootstrap.secret_store | default({})) }}"
+    quay_storage: "{{ quay_storage | default(profile_bootstrap.quay_storage | default({})) }}"
+
+- name: Verify the shared secret store settings
+  ansible.builtin.assert:
+    that:
+      - secret_store is mapping
+      - secret_store.provider is defined
+      - secret_store.provider is mapping
+      - secret_store.provider | length == 1
+      - secret_store.service_account_annotations | default({}) is mapping
+    fail_msg: >-
+      Provide secret_store settings for {{ inventory_hostname }}. For ARO, apply
+      the profile and run make -C terraform cluster.{{ inventory_hostname }}.bootstrap-config.

@@ -30,16 +30,15 @@ default. Use `oc get storageclass` on the target cluster to verify the default.
 
 ## Object storage for Quay
 
-The current Quay manifest uses managed object storage. It needs an
-`ObjectBucketClaim` provisioner such as NooBaa from OpenShift Data Foundation.
-Before deploying Quay with this configuration, verify that the provisioner is
-ready and the `objectbucketclaims.objectbucket.io` CRD is available.
-[Quay registry manifest](../components/quay/instance/manifests/quayregistry.yaml)
+ARO profiles provision Azure Blob Storage by default. Ansible waits for
+External Secrets to generate Quay's configuration bundle before GitOps
+deploys the registry. The Key Vault permissions belong to External Secrets.
+Quay uses the storage account key from the synced bundle.
+[Quay storage decision](decisions/0041-use-external-object-storage-for-quay.md)
 
-Quay also supports cloud object storage backends such as Azure Blob Storage
-and Amazon S3. When supplying external storage, configure Quay's object storage
-component as unmanaged and provide its settings through `configBundleSecret`.
-[Quay configuration bundle](https://docs.redhat.com/en/documentation/red_hat_quay/3.14/html-single/deploying_the_red_hat_quay_operator_on_openshift_container_platform/index) · [Supported storage backends](https://docs.redhat.com/en/documentation/red_hat_quay/3.16/html/configure_red_hat_quay/config-fields-required-intro)
+Other profiles must supply external storage and pass its `quay_storage`
+settings to Ansible for the same configuration bundle workflow.
+[Quay instance guide](../components/quay/instance/README.md)
 
 ## cert-manager for GitLab
 

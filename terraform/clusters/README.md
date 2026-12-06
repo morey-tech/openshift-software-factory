@@ -25,8 +25,13 @@ and replacement clusters. For example, `management`, `workload-blue`, and
 `workload-green` can each be planned or upgraded independently.
 
 The profile directory also holds local state, provider data, kubeconfig,
-exported Argo CD OIDC settings, and optional jump box keys. Git ignores
+exported bootstrap settings, and optional jump box keys. Git ignores
 operator profiles and generated artifacts.
 Saved plans and state can contain credentials.
+
+Every ARO profile provisions a dedicated Blob account and container for the
+factory Quay registry. The `bootstrap-config` target writes `bootstrap.json`
+with the `secret_store`, `argocd_oidc`, and `quay_storage` outputs.
+[Quay storage decision](../../docs/decisions/0041-use-external-object-storage-for-quay.md)
 
 [Provision and prepare ARO](../modules/aro/README.md)

@@ -6,6 +6,7 @@ metadata:
   name: registry
   namespace: quay-operator
 spec:
+  configBundleSecret: quay-storage-config
   components:
     - kind: quay
       managed: true
@@ -35,7 +36,7 @@ spec:
       managed: false
     - kind: monitoring
       managed: false          # Requires AllNamespaces install mode; operator is OwnNamespace
-    - kind: objectstorage     # Provisions an ObjectBucketClaim via NooBaa/ODF
-      managed: true
+    - kind: objectstorage     # External Secrets supplies the backend configuration.
+      managed: false
     - kind: tls
       managed: true

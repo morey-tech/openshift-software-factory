@@ -19,8 +19,8 @@ override.tf.json
 pull-secret.txt
 *.kubeconfig
 kubeconfig
-argocd-oidc.json
-.argocd-oidc.*
+/clusters/*/bootstrap.json
+/clusters/*/.bootstrap.*
 .kube/
 .external-auth/
 jump

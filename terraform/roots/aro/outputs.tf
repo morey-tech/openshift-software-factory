@@ -37,8 +37,8 @@ output "entra_client_secret_name" { value = module.aro.entra_client_secret_name 
 output "entra_web_redirect_uris" { value = module.aro.entra_web_redirect_uris }
 
 output "argocd_oidc" {
-  description = "Non-secret OIDC and External Secrets settings for factory bootstrap."
-  value = var.cluster.enable_external_auth ? {
+  description = "Non-secret Argo CD OIDC settings and client secret name."
+  value = contains(keys(module.aro.oidc_web_hosts), "argocd") ? {
     provider_name = "Microsoft Entra ID"
     issuer        = module.aro.entra_issuer_url
     client_id     = module.aro.entra_client_id
@@ -46,7 +46,14 @@ output "argocd_oidc" {
     requested_id_token_claims = {
       groups = { essential = true }
     }
-    secret_store_provider = {
+    remote_secret_key = module.aro.entra_client_secret_name
+  } : null
+}
+
+output "secret_store" {
+  description = "Shared External Secrets provider and workload identity settings."
+  value = {
+    provider = {
       azurekv = {
         authType    = "WorkloadIdentity"
         tenantId    = module.aro.tenant_id
@@ -62,9 +69,14 @@ output "argocd_oidc" {
       "azure.workload.identity/client-id" = module.aro.eso_client_id
       "azure.workload.identity/tenant-id" = module.aro.tenant_id
     }
-    remote_secret_key = module.aro.entra_client_secret_name
-  } : null
+  }
 }
+
+output "quay_storage" {
+  description = "Non-secret Quay storage settings and Key Vault secret name."
+  value       = local.quay_storage
+}
+
 output "cluster_version" { value = module.aro.cluster_version }
 output "cluster_channel" { value = module.aro.cluster_channel }
 output "node_pool_name" { value = module.aro.node_pool_name }

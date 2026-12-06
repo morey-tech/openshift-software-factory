@@ -79,14 +79,19 @@ make -C terraform cluster.my-cluster.console-secret
 
 The ARO root registers the factory Argo CD Route's `/auth/callback` on the
 cluster's Entra app. After applying, export the Route host and non-secret OIDC
-and secret store settings to the profile. During bootstrap, External Secrets
+and secret store settings to the profile. The export also includes the
+settings for Quay's dedicated Azure Blob container. During bootstrap, External Secrets
 uses the cluster's federated identity to read the existing client credential
 directly from Key Vault. Ansible maps the selected Entra group object IDs to
 Argo CD roles. [Upstream ARO HCP GitOps guide](https://github.com/rh-mobb/validated-pattern-aro-hcp/blob/2ef4e7baf982e1522bcc696f0bd747fa168f58b4/docs/guides/gitops.md)
 
 ```bash
-make -C terraform cluster.my-cluster.argocd-oidc
+make -C terraform cluster.my-cluster.bootstrap-config
 ```
+
+The Blob account key is stored in the cluster vault and delivered by the same
+External Secrets identity. Protect the Terraform state and any saved plan that
+contains credentials. [Quay storage decision](../../../docs/decisions/0041-use-external-object-storage-for-quay.md)
 
 Seed `kube-system/additional-pull-secret` if the cluster needs Red Hat
 operator image pull access.
@@ -109,7 +114,7 @@ before planning the jump box.
 
 Once the API, ingress, and operator pull access are ready, continue with the
 factory's Ansible playbook. Select the inventory host that matches the Terraform
-profile ID. Ansible reads the profile's kubeconfig and OIDC settings by default.
+profile ID. Ansible reads the profile's kubeconfig and `bootstrap.json` by default.
 [Ansible bootstrap guide](../../../ansible/README.md)
 
 ## Retire a cluster

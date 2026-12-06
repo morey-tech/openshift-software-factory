@@ -12,7 +12,9 @@
       validate_certs: "{{ lookup('env', 'K8S_AUTH_VERIFY_SSL') | default('false', true) }}"
   pre_tasks:
     - ansible.builtin.import_tasks: tasks/select-cluster.yaml
+    - ansible.builtin.import_tasks: tasks/bootstrap-config.yaml
     - ansible.builtin.import_tasks: tasks/argocd-oidc.yaml
+    - ansible.builtin.import_tasks: tasks/quay-storage.yaml
   tasks:
     - ansible.builtin.import_tasks: tasks/external-secrets.yaml
 

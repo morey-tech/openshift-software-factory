@@ -27,8 +27,8 @@ cluster and supplied by different identity providers.
 ## Decision Outcome
 
 Ansible installs External Secrets Operator first and configures a store and
-ExternalSecret for the OIDC credential. The store accepts references from the
-Argo CD namespace. External Secrets reads the configured backend and owns the
+ExternalSecret for the OIDC credential. The shared factory store accepts
+references from the Argo CD and Quay namespaces. External Secrets reads the configured backend and owns the
 Kubernetes Secret. After the Secret syncs, Ansible configures Argo CD with the
 selected cluster's issuer, client, Route hostname, and group policy. The
 standalone Application preserves the OIDC config,
@@ -38,8 +38,8 @@ This supersedes [ADR-0006](0006-cluster-admins-group-for-argocd-rbac.md).
 For ARO HCP, the Terraform root registers the factory Argo CD callback on the
 cluster's Entra application, following the upstream pattern. Terraform already
 stores the client secret in Key Vault and grants a federated identity read
-access. The profile's `argocd-oidc` target exports non-secret settings for
-Ansible. Other providers can supply their External Secrets backend settings
+access. The profile's `bootstrap-config` target exports separate
+`argocd_oidc` and `secret_store` settings for Ansible. Other providers can supply their External Secrets backend settings
 through inventory.
 [Upstream ARO HCP GitOps guide](https://github.com/rh-mobb/validated-pattern-aro-hcp/blob/2ef4e7baf982e1522bcc696f0bd747fa168f58b4/docs/guides/gitops.md)
 
@@ -47,7 +47,7 @@ through inventory.
 
 * Each cluster needs an OIDC application callback and administrator group values.
 * ARO registers both console and Argo CD callbacks on its existing Entra application. External Secrets refreshes the Argo CD credential from Key Vault. Refresh the OpenShift console client Secret through the console preparation target when rotating the shared credential.
-* Factory teardown removes the OIDC ExternalSecret and store. The cluster keeps the External Secrets installation for other consumers.
+* Factory teardown removes the factory ExternalSecrets and shared store. The cluster keeps the External Secrets installation for other consumers.
 * Bootstrap owns the effective RBAC policy. Rerun bootstrap when the group assignments or the shared base policy change.
 * Ansible authentication to the Kubernetes API still uses the profile kubeconfig.
 

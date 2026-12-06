@@ -45,7 +45,7 @@ The supplied kubeconfig is the authentication input for Ansible. The Argo CD con
 
 Argo CD manages the declared factory operators, instances, and policies. OpenShift operators manage the workloads those resources describe. For each enabled component, declare whether its dependencies are supplied by the cluster or installed through GitOps, and make the component wait for those dependencies to be ready.
 
-For example, GitLab needs cert-manager and the current Quay configuration needs an object bucket provisioner. Those capabilities are required before their consumers start. They can be supplied by the environment or reconciled by GitOps with the appropriate ordering. The current repository configuration expects the environment to supply them. [Cluster prerequisites](../prerequisites.md)
+GitLab needs cert-manager before its operator can start. Quay needs object storage supplied outside the factory cluster. Each environment provides a compatible backend, from a managed cloud service to a site-local endpoint for disconnected installations. Likewise, the environment provides the secret backend and the factory runs External Secrets Operator to deliver credentials. [Cluster prerequisites](../prerequisites.md) · [Quay storage decision](0041-use-external-object-storage-for-quay.md)
 
 ### Consequences
 

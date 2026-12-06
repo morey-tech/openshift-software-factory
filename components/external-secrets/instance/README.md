@@ -1,8 +1,8 @@
 # external-secrets — instance
 
-Ansible configures the External Secrets operand and renders the cluster's
-OIDC store and ExternalSecret from the profile settings. The store is scoped
-to the `openshift-gitops` namespace. External Secrets owns the resulting
-`software-factory-argocd-oidc` Secret and refreshes it hourly.
+Ansible configures the External Secrets operand and the shared
+`software-factory-secrets` store for `openshift-gitops` and `quay-operator`.
+Each service has its own ExternalSecret. External Secrets refreshes the
+Argo CD OIDC credential and the Quay storage bundle hourly.
 
 [External Secrets bootstrap tasks](../../../ansible/tasks/external-secrets.yaml)

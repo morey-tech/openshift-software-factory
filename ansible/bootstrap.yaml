@@ -223,6 +223,7 @@
 
     # --- Output ---
     - name: Print Argo CD URL
+      when: argocd_route.resources | default([]) | length == 1
       ansible.builtin.debug:
         msg: >-
           Argo CD is available at https://{{ argocd_route.resources[0].spec.host }}.

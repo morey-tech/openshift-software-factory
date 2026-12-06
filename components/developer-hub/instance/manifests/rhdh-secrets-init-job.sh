@@ -135,7 +135,7 @@ fi
 echo "ArgoCD token retrieved successfully."
 
 echo "Generating BACKEND_SECRET..."
-BACKEND_SECRET=$(openssl rand -base64 32 | tr -d '\n')
+BACKEND_SECRET=$(head -c 32 /dev/urandom | base64)
 
 echo "Fetching Job UID for ownerReference..."
 JOB_UID=$(oc get job "${JOB_NAME}" -n "${JOB_NAMESPACE}" -o jsonpath='{.metadata.uid}')

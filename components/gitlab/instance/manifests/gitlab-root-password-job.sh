@@ -12,8 +12,8 @@ if oc get secret "${SECRET_NAME}" -n "${NAMESPACE}" &>/dev/null; then
 fi
 
 echo "Generating random password..."
-# GitLab requires minimum 8 characters; 32-char base64 satisfies all requirements.
-PASSWORD=$(openssl rand -base64 32 | tr -d '\n/+=' | cut -c1-32)
+# Encode 24 random bytes as a 32-character URL-safe password.
+PASSWORD=$(head -c 24 /dev/urandom | base64 | tr '/+' '_-')
 
 echo "Fetching Job UID for ownerReference..."
 JOB_UID=$(oc get job "${JOB_NAME}" -n "${NAMESPACE}" -o jsonpath='{.metadata.uid}')

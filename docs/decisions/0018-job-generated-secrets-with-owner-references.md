@@ -41,7 +41,7 @@ The pattern consists of four files co-located with the component's instance mani
 
 The Job script:
 1. Checks whether the Secret already exists — exits cleanly if so (idempotency)
-2. Generates a random value using `openssl rand`
+2. Reads random bytes from `/dev/urandom` and encodes them with `base64`
 3. Reads its own UID: `oc get job <name> -o jsonpath='{.metadata.uid}'`
 4. Creates the Secret with an `ownerReference` pointing to the Job:
 

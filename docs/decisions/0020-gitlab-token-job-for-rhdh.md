@@ -59,7 +59,7 @@ The Job script:
 5. Exchanges root credentials for an OAuth token (`POST /oauth/token`)
 6. Creates a root personal access token with scopes `read_api`, `read_repository`,
    `write_repository` (`POST /api/v4/users/1/personal_access_tokens`)
-7. Generates `BACKEND_SECRET` with `openssl rand -base64 32`
+7. Generates `BACKEND_SECRET` by Base64-encoding 32 bytes from `/dev/urandom`
 8. Creates `rhdh-secrets` in `rhdh` with an `ownerReference` pointing to the Job
 
 ### Cross-Namespace RBAC

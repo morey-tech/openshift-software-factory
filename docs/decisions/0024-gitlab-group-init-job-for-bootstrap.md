@@ -76,7 +76,7 @@ software-factory/          ← RHDH gitlabOrg provider targets this group
 │       └── catalog-info.yaml   ← Location pointing to the golden path template
 └── apps/                  ← repos created by the RHDH golden path template
     ├── <app-name>         ← source repo (scaffolded)
-    └── <app-name>-gitops  ← GitOps repo with ArgoCD Application (scaffolded)
+    └── <app-name>-gitops  ← GitOps repo with Argo CD Application (scaffolded)
 ```
 
 ### RBAC

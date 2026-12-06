@@ -3,47 +3,47 @@ status: accepted
 date: 2026-03-24
 ---
 
-# ArgoCD Local User and Backstage Proxy for RHDH Integration
+# Argo CD Local User and Backstage Proxy for RHDH Integration
 
 The Developer Hub backend still uses the local user to read deployment status. [ADR 0033](0033-use-konflux-for-container-image-builds.md) retires the scaffolder proxy and write permissions.
 
 ## Context and Problem Statement
 
-Red Hat Developer Hub (RHDH) requires an ArgoCD API token to power two features:
+Red Hat Developer Hub (RHDH) requires an Argo CD API token to power two features:
 
-1. **ArgoCD backend plugin** — displays the sync status and health of ArgoCD Applications
+1. **Argo CD backend plugin** — displays the sync status and health of Argo CD Applications
    on RHDH component pages.
-2. **Scaffolder `createArgoApp` action** — creates an ArgoCD Application as part of the
+2. **Scaffolder `createArgoApp` action** — creates an Argo CD Application as part of the
    golden path template when a developer scaffolds a new service.
 
 The token must be injected into RHDH at startup (via `rhdh-secrets`) and routed to the
-ArgoCD API via a Backstage proxy endpoint so that browser-side plugin calls do not expose
+Argo CD API via a Backstage proxy endpoint so that browser-side plugin calls do not expose
 the token directly to end users.
 
-How should the ArgoCD token be obtained, stored, and delivered to the plugins?
+How should the Argo CD token be obtained, stored, and delivered to the plugins?
 
 ## Decision Drivers
 
-* Least privilege — RHDH must not hold cluster-admin or ArgoCD admin credentials
+* Least privilege — RHDH must not hold cluster-admin or Argo CD admin credentials
 * No long-lived admin secrets stored in `rhdh-secrets`
-* Token lifecycle managed declaratively by the ArgoCD operator, not by ad-hoc scripts
+* Token lifecycle managed declaratively by the Argo CD operator, not by ad-hoc scripts
 * Consistent with the job-generated secrets pattern from [ADR-0018](0018-job-generated-secrets-with-owner-references.md) and [ADR-0020](0020-gitlab-token-job-for-rhdh.md)
 * Token must be available before the Backstage CR starts (sync-wave ordering)
 
 ## Considered Options
 
-* **ArgoCD local user with `autoRenewToken`** — declare a `rhdh` local user in the ArgoCD
+* **Argo CD local user with `autoRenewToken`** — declare a `rhdh` local user in the ArgoCD
   CR; the operator stores and rotates the token in a Secret; the init job reads the Secret
-* **Admin token via API** — the init job authenticates with the ArgoCD admin password and
+* **Admin token via API** — the init job authenticates with the Argo CD admin password and
   calls `POST /api/v1/session` to mint a token, stored in `rhdh-secrets`
 * **OpenShift service account / OIDC** — use a Kubernetes service account token federated
-  through ArgoCD's OIDC provider
+  through Argo CD's OIDC provider
 
 ## Decision Outcome
 
-Chosen option: **ArgoCD local user with `autoRenewToken`**, because it provides a
+Chosen option: **Argo CD local user with `autoRenewToken`**, because it provides a
 dedicated least-privilege identity whose token lifecycle is managed entirely by the
-ArgoCD operator — no admin credentials need to leave the `openshift-gitops` namespace.
+Argo CD operator — no admin credentials need to leave the `openshift-gitops` namespace.
 
 ### ArgoCD CR Changes (`argocd.yaml`)
 
@@ -56,7 +56,7 @@ localUsers:
     tokenLifetime: "0"   # non-expiring
 ```
 
-The ArgoCD operator creates a Secret named **`rhdh-local-user`** in the `openshift-gitops`
+The Argo CD operator creates a Secret named **`rhdh-local-user`** in the `openshift-gitops`
 namespace containing the current API token (base64-encoded under the `token` key). The
 operator rotates this Secret automatically before the token expires.
 
@@ -82,7 +82,7 @@ in without touching `GITLAB_TOKEN` or `BACKEND_SECRET`.
 
 ### Backstage Proxy (`app-config-rhdh.yaml`)
 
-The ArgoCD plugin communicates with the ArgoCD API through a server-side Backstage proxy
+The Argo CD plugin communicates with the Argo CD API through a server-side Backstage proxy
 so that the token is never sent to the browser:
 
 ```yaml
@@ -108,11 +108,11 @@ proxy:
 * Good, because no admin credentials are ever written to `rhdh-secrets`
 * Good, because the proxy pattern keeps the token server-side
 * Neutral, because the `rhdh-local-user` Secret must exist before the init job runs;
-  if the ArgoCD operator has not yet generated it the job will fail and retry (backoffLimit: 4)
+  if the Argo CD operator has not yet generated it the job will fail and retry (backoffLimit: 4)
 
 ## Pros and Cons of the Options
 
-### ArgoCD local user with `autoRenewToken`
+### Argo CD local user with `autoRenewToken`
 
 * Good, because token lifecycle is declarative and operator-managed
 * Good, because dedicated identity with minimal RBAC
@@ -129,5 +129,5 @@ proxy:
 ### OpenShift service account / OIDC
 
 * Good, because leverages existing cluster identity infrastructure
-* Bad, because ArgoCD's OIDC integration adds significant configuration complexity
+* Bad, because Argo CD's OIDC integration adds significant configuration complexity
 * Bad, because service account tokens have short default lifetimes requiring refresh logic

@@ -15,4 +15,4 @@ Ansible installs the operator from these manifests. The `operators` ApplicationS
 - **Channel:** `latest`
 - **Install plan approval:** Automatic
 - **Namespace:** Dedicated `openshift-gitops-operator` namespace (not `openshift-operators`) — requires its own OperatorGroup
-- **Default instance disabled:** `DISABLE_DEFAULT_ARGOCD_INSTANCE=true` — the ArgoCD instance is managed separately in `instance/`
+- **Default instance disabled:** `DISABLE_DEFAULT_ARGOCD_INSTANCE=true` — the Argo CD instance is managed separately in `instance/`

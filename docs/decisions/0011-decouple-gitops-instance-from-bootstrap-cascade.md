@@ -18,8 +18,8 @@ The root cause is a cascade deadlock. The `openshift-gitops-instance` Applicatio
 
 1. `bootstrap` finalizer fires → deletes ApplicationSets
 2. ApplicationSets deleted → all child Applications deleted (cascade)
-3. `openshift-gitops-instance` finalizer fires → ArgoCD CR deleted → GitOps operator tears down ArgoCD pods
-4. **ArgoCD controller is now dead**
+3. `openshift-gitops-instance` finalizer fires → ArgoCD CR deleted → GitOps operator tears down Argo CD pods
+4. **Argo CD controller is now dead**
 5. The 4 remaining Applications (`dev-spaces-instance`, etc.) each have `resources-finalizer.argocd.argoproj.io` — but the controller that processes this finalizer is gone
 6. Those Applications block `openshift-gitops` namespace termination indefinitely
 
@@ -27,7 +27,7 @@ The root cause is a cascade deadlock. The `openshift-gitops-instance` Applicatio
 
 * Namespace termination must complete cleanly after teardown
 * The teardown playbook should not need per-component knowledge to work around the deadlock
-* The ArgoCD instance should still be GitOps-managed (auto-synced from the repo)
+* The Argo CD instance should still be GitOps-managed (auto-synced from the repo)
 
 ## Considered Options
 
@@ -41,10 +41,10 @@ Chosen option: decouple `openshift-gitops-instance` from the operands AppSet cas
 
 A `"standalone": "true"` field is added to `components/openshift-gitops/instance/config.json`. The operands AppSet selector excludes `standalone=true` entries, so no `openshift-gitops-instance` Application is generated. Instead, the bootstrap playbook applies a standalone `openshift-gitops-instance` Application directly (analogous to how it applies the `bootstrap` root Application).
 
-**`finalizers: []` is required on the standalone Application.** If the cascade finalizer were present, deleting the Application during teardown would trigger ArgoCD to cascade-delete the ArgoCD CR, killing the controller — reproducing the exact same deadlock in a different form.
+**`finalizers: []` is required on the standalone Application.** If the cascade finalizer were present, deleting the Application during teardown would trigger Argo CD to cascade-delete the ArgoCD CR, killing the controller — reproducing the exact same deadlock in a different form.
 
 Teardown order after this change:
-1. Delete `bootstrap` → wait for full cascade (ArgoCD controller alive throughout; `openshift-gitops-instance` is not in this chain)
+1. Delete `bootstrap` → wait for full cascade (Argo CD controller alive throughout; `openshift-gitops-instance` is not in this chain)
 2. Delete `openshift-gitops-instance` Application → instant (no finalizer)
 3. Delete CSVs in `openshift-operators`
 4. Delete `openshift-gitops` namespace → **wait** (GitOps operator in `openshift-gitops-operator` is still running; it processes the ArgoCD CR teardown finalizer cleanly)
@@ -54,7 +54,7 @@ Teardown order after this change:
 
 * Good, because namespace termination completes cleanly — no stuck finalizers
 * Good, because the teardown playbook requires no per-component knowledge to handle the deadlock
-* Good, because the ArgoCD instance remains GitOps-managed via the standalone Application
+* Good, because the Argo CD instance remains GitOps-managed via the standalone Application
 * Bad, because `openshift-gitops/instance/config.json` needs a `standalone` field that other `instance/` configs do not have — new contributors must understand this convention
 
 ## Pros and Cons of the Options
@@ -67,7 +67,7 @@ Teardown order after this change:
 
 ### Standalone Application for openshift-gitops-instance
 
-* Good, because structurally correct — the controller that manages ArgoCD cannot be in the same cascade as the resources ArgoCD manages
+* Good, because structurally correct — the controller that manages Argo CD cannot be in the same cascade as the resources Argo CD manages
 * Good, because teardown is decoupled; adding new components requires no teardown changes
-* Good, because the ArgoCD instance remains auto-synced from the repo
+* Good, because the Argo CD instance remains auto-synced from the repo
 * Bad, because `config.json` needs a `standalone` flag not present in other components

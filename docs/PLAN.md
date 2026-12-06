@@ -210,7 +210,7 @@ software-factory/          ← top-level group; RHDH gitlabOrg discovery targets
   - Annotations and links for Argo CD, Kubernetes topology, GitLab source, and Dev Spaces
 
 #### 5.6 — GitOps Repo Skeleton
-*No dependencies — defines the ArgoCD Application and Kustomize manifests for the scaffolded app.*
+*No dependencies — defines the Argo CD Application and Kustomize manifests for the scaffolded app.*
 - [x] Create `catalog/templates/quarkus-web-template/gitops-skeleton/`:
   - `base/deployment.yaml` — Deployment with image placeholder (`image: PLACEHOLDER`)
   - `base/service.yaml` — ClusterIP Service
@@ -235,13 +235,13 @@ software-factory/          ← top-level group; RHDH gitlabOrg discovery targets
     4. `publish:gitlab` → push GitOps repo to `software-factory/apps/${{ parameters.name }}-gitops`
     5. `catalog:register` → register `catalog-info.yaml` from source repo
 
-#### 5.7.1 — ARGOCD_TOKEN in rhdh-secrets (local ArgoCD user)
+#### 5.7.1 — ARGOCD_TOKEN in rhdh-secrets (local Argo CD user)
 
 The Argo CD backend plugin uses the token to read application status.
 
 - [x] Add `localUsers` to `components/openshift-gitops/instance/manifests/argocd.yaml`
   - Local user `rhdh` with `apiKey: true`, `tokenLifetime: "0"` (non-expiring)
-  - The ArgoCD operator stores the current token in a Secret named `rhdh-local-user` in `openshift-gitops`
+  - The Argo CD operator stores the current token in a Secret named `rhdh-local-user` in `openshift-gitops`
   - RBAC policy entries grant the `rhdh` user `get` on applications and projects
 - [x] Rename job from `rhdh-gitlab-token-job` → `rhdh-secrets-init-job` (function has expanded beyond GitLab)
   - Files renamed: `rhdh-secrets-init-job.yaml`, `rhdh-secrets-init-job.sh`

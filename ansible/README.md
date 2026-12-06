@@ -128,7 +128,7 @@ survives teardown. Terraform owns the Blob container and account.
 
 | File | Purpose |
 |------|---------|
-| `bootstrap.yaml` | Installs the GitOps operator, applies the ArgoCD instance and standalone Application, then applies the root `bootstrap` Application |
+| `bootstrap.yaml` | Installs the GitOps operator, applies the Argo CD instance and standalone Application, then applies the root `bootstrap` Application |
 | `teardown.yaml` | Deletes the root Application (cascade), the standalone `openshift-gitops-instance` Application, project CSVs, and project namespaces in the correct order |
 | `inventory/hosts.yml` | Lists cluster profiles and their kubeconfig locations |
 | `profile-python.sh` | Runs local modules with the playbook's Python and clears inherited Kubernetes authentication overrides |

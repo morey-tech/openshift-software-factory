@@ -7,13 +7,13 @@ date: 2026-03-21
 
 ## Context and Problem Statement
 
-ADR-0007 introduced `source.directory.exclude: "config.json"` on both ApplicationSet source templates to prevent ArgoCD from parsing `config.json` (the Git Files Generator config, which has no `apiVersion`/`kind`) as a Kubernetes manifest. However, setting `source.directory` — even just `.exclude` — locks ArgoCD into plain directory mode for every generated Application, preventing auto-detection of Kustomize or Helm sources.
+ADR-0007 introduced `source.directory.exclude: "config.json"` on both ApplicationSet source templates to prevent Argo CD from parsing `config.json` (the Git Files Generator config, which has no `apiVersion`/`kind`) as a Kubernetes manifest. However, setting `source.directory` — even just `.exclude` — locks Argo CD into plain directory mode for every generated Application, preventing auto-detection of Kustomize or Helm sources.
 
-The immediate failure: `openshift-pipelines/operator/` has a `kustomization.yaml` (`kind: Component`). In forced directory mode, ArgoCD tries to apply it as a raw Kubernetes manifest, which fails because `kustomize.config.k8s.io/Component` is not a cluster CRD. The same issue affects `dev-spaces/instance/`, which also uses a `kustomization.yaml`.
+The immediate failure: `openshift-pipelines/operator/` has a `kustomization.yaml` (`kind: Component`). In forced directory mode, Argo CD tries to apply it as a raw Kubernetes manifest, which fails because `kustomize.config.k8s.io/Component` is not a cluster CRD. The same issue affects `dev-spaces/instance/`, which also uses a `kustomization.yaml`.
 
 ## Decision Drivers
 
-* ArgoCD must auto-detect source type (directory, Kustomize, or Helm) per component
+* Argo CD must auto-detect source type (directory, Kustomize, or Helm) per component
 * `config.json` must not be applied to the cluster as a Kubernetes manifest
 * The Git Files Generator must continue to read `config.json` for `namespace`/`disabled` metadata
 * The solution must not require per-component configuration files
@@ -26,13 +26,13 @@ The immediate failure: `openshift-pipelines/operator/` has a `kustomization.yaml
 
 ## Decision Outcome
 
-Chosen option: `.argocdignore` at the repository root, because it removes `config.json` from manifest processing globally — without setting `source.directory` on any Application — restoring ArgoCD's per-component auto-detection of Kustomize and Helm sources.
+Chosen option: `.argocdignore` at the repository root, because it removes `config.json` from manifest processing globally — without setting `source.directory` on any Application — restoring Argo CD's per-component auto-detection of Kustomize and Helm sources.
 
-ArgoCD reads `.argocdignore` from the repository root during manifest generation and skips matching files. The Git Files Generator reads `config.json` directly from the Git API and is not affected by `.argocdignore`. The `source.directory` block is removed from both ApplicationSet source templates entirely.
+Argo CD reads `.argocdignore` from the repository root during manifest generation and skips matching files. The Git Files Generator reads `config.json` directly from the Git API and is not affected by `.argocdignore`. The `source.directory` block is removed from both ApplicationSet source templates entirely.
 
 ### Consequences
 
-* Good, because ArgoCD auto-detects source type per component (directory, Kustomize, Helm)
+* Good, because Argo CD auto-detects source type per component (directory, Kustomize, Helm)
 * Good, because a single root-level rule covers all current and future components
 * Good, because the Git Files Generator is unaffected and continues to read `config.json`
 * Bad, because the exclusion is no longer co-located with the ApplicationSet definition — contributors must know to look for `.argocdignore` at the repo root
@@ -40,7 +40,7 @@ ArgoCD reads `.argocdignore` from the repository root during manifest generation
 ### Confirmation
 
 After applying the change:
-- `openshift-pipelines-operator` Application syncs successfully; source type shows "Kustomize" in the ArgoCD UI
+- `openshift-pipelines-operator` Application syncs successfully; source type shows "Kustomize" in the Argo CD UI
 - `dev-spaces-instance` Application source type shows "Kustomize"
 - Applications without a `kustomization.yaml` or `Chart.yaml` (e.g., `openshift-gitops-operator`, `openshift-gitops-instance`) remain in plain directory mode, unchanged
 - No Application has `config.json` in its managed resource tree

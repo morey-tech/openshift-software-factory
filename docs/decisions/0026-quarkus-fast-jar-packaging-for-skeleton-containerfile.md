@@ -17,7 +17,7 @@ different build-time and runtime characteristics. Which packaging format should 
 
 * The Containerfile is built by the `buildah` task in the `build-and-push` Tekton Pipeline — build
   time inside a pipeline pod matters; long builds increase feedback latency for developers
-* The image is deployed to OpenShift via ArgoCD — startup time affects rolling-update speed and
+* The image is deployed to OpenShift via Argo CD — startup time affects rolling-update speed and
   readiness probe behaviour
 * The skeleton is a learning artefact as well as a functional template — the Containerfile should
   be comprehensible to developers who are new to Quarkus

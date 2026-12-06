@@ -65,7 +65,7 @@ The following overrides are applied:
 
 ### Confirmation
 
-After ArgoCD syncs the updated QuayRegistry, confirm with:
+After Argo CD syncs the updated QuayRegistry, confirm with:
 
 ```bash
 oc get pods -n quay-operator -o json | \

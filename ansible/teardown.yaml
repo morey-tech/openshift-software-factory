@@ -14,7 +14,7 @@
     - ansible.builtin.import_tasks: tasks/select-cluster.yaml
   tasks:
     # See ../docs/decisions/0010-teardown-playbook-design.md
-    # Deleting the root Application triggers ArgoCD's cascade finalizer:
+    # Deleting the root Application triggers Argo CD's cascade finalizer:
     # bootstrap → ApplicationSets → child Applications → managed resources (Subscriptions, etc.)
     # The Application will not fully disappear until the entire chain is deleted.
     - name: Delete root ArgoCD Application
@@ -102,7 +102,7 @@
         name: openshift-gitops-instance
         namespace: openshift-gitops
 
-    # CSVs are created by OLM and are not managed by ArgoCD, so they are not
+    # CSVs are created by OLM and are not managed by Argo CD, so they are not
     # removed by the cascade above. For the shared openshift-operators namespace
     # (cannot be deleted), CSVs must be explicitly removed. Namespace deletion
     # below handles CSVs in dedicated namespaces.
@@ -220,7 +220,7 @@
       delay: 10
 
     # Explicitly delete and wait for operator namespaces that host CSVs.
-    # The ArgoCD cascade removes the Subscription and OperatorGroup, triggering OLM to
+    # The Argo CD cascade removes the Subscription and OperatorGroup, triggering OLM to
     # clean up the CSV, but the namespace may still be terminating when the cascade
     # Application is gone. If the namespace lingers, its CSV remains on the cluster
     # and causes OLM constraint errors ("exists and is not referenced by a subscription")

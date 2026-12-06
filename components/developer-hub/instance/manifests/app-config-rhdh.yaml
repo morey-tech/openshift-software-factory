@@ -3,7 +3,7 @@
 #   GITLAB_TOKEN   — GitLab personal access token
 #   BACKEND_SECRET — random backend signing secret
 #   APPS_DOMAIN    — cluster wildcard domain
-#   ARGOCD_TOKEN   — ArgoCD local-user API token (non-expiring, user: rhdh)
+#   ARGOCD_TOKEN   — Argo CD local-user API token (non-expiring, user: rhdh)
 #
 # The RHDH operator injects RHDH_ROUTE_HOST automatically from the created Route.
 # Reference: https://docs.redhat.com/en/documentation/red_hat_developer_hub/1.9

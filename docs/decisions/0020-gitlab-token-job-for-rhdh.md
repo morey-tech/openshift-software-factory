@@ -71,7 +71,7 @@ Two pairs of `Role` + `RoleBinding` are declared in `rhdh-gitlab-token-job.yaml`
 |-----------|----------------|
 | `rhdh` | `get`/`create`/`patch` on `secrets`; `get` on `jobs` |
 | `gitlab-system` | `get` on `gitlab-initial-root-password` secret |
-| `openshift-gitops` | `get` on `rhdh-local-user` secret (ArgoCD local-user token) |
+| `openshift-gitops` | `get` on `rhdh-local-user` secret (Argo CD local-user token) |
 
 Both resources are owned by the `developer-hub` Argo CD Application.
 The Argo CD application controller service account has cluster-scoped permissions and

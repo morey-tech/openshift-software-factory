@@ -86,7 +86,7 @@ Deployed via `components/openshift-pipelines/instance/manifests/pipeline-rbac.ya
 ### `system:serviceaccounts` ClusterRoleBinding
 
 * Good, because zero per-namespace configuration — scales to any number of app namespaces
-* Good, because deployed once alongside the Pipeline in `openshift-pipelines`, managed by ArgoCD
+* Good, because deployed once alongside the Pipeline in `openshift-pipelines`, managed by Argo CD
 * Bad, because technically broader than necessary (all SAs, not just `pipeline` SAs)
 
 ### Per-namespace RoleBindings

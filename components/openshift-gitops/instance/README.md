@@ -11,7 +11,7 @@ This instance is bootstrapped by Ansible and reconciled by the standalone `opens
 | `manifests/cluster-role.yaml` | ClusterRole granting Argo CD full cluster management and pod exec access |
 | `manifests/oidc-external-secret.yaml` | Syncs the Argo CD client credential from the shared secret store |
 
-## ArgoCD Instance Configuration
+## Argo CD Instance Configuration
 
 The `software-factory-argocd` instance is configured with:
 

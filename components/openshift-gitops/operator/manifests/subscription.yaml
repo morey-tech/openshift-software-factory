@@ -7,7 +7,7 @@ spec:
   channel: latest 
   config:
     env:
-      # Manage the default ArgoCD instance seperately.
+      # Manage the default Argo CD instance seperately.
       - name: DISABLE_DEFAULT_ARGOCD_INSTANCE
         value: "true"
   installPlanApproval: Automatic

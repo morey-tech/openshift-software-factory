@@ -3,6 +3,10 @@
 This directory contains the Ansible playbooks used to bootstrap and tear down an OpenShift cluster running the Software Factory.
 
 Ansible installs the factory's initial GitOps configuration on a prepared cluster.
+The bootstrap boundary is Argo CD's first sync. Ongoing factory changes are
+reconciled by GitOps.
+[Ansible bootstrap boundary](../docs/decisions/0049-limit-ansible-to-the-gitops-bootstrap.md)
+
 For Azure Red Hat OpenShift with hosted control planes, complete the cluster
 preparation first. [ARO HCP preparation](../terraform/modules/aro/README.md) · [Bootstrap contract](../docs/decisions/0035-define-the-software-factory-bootstrap-contract.md)
 

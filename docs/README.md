@@ -21,3 +21,4 @@
   - [GitOps ownership after bootstrap](decisions/0046-hand-off-bootstrap-resources-to-gitops.md)
   - [Cluster deployment handoff and artifact cleanup](decisions/0047-prepare-cluster-profiles-for-bootstrap-with-make.md)
   - [Argo CD OIDC credential reconciliation](decisions/0048-reconcile-the-argocd-oidc-external-secret.md)
+  - [Minimum Ansible bootstrap boundary](decisions/0049-limit-ansible-to-the-gitops-bootstrap.md)

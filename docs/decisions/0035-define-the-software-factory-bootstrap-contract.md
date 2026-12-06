@@ -75,3 +75,6 @@ GitLab needs cert-manager before its operator can start. Quay needs object stora
 ## More Information
 
 The ARO infrastructure workflow provisions the cluster, registers its Entra application, and supplies the credentials and references used for preparation. Ansible configures the cluster prerequisites and the factory GitOps seed. Argo CD reconciles the shared manifests.
+
+[ADR-0049](0049-limit-ansible-to-the-gitops-bootstrap.md) defines the scope of
+the Ansible bridge and the test for which tasks belong on the first-sync path.

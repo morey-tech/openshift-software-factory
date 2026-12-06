@@ -130,7 +130,7 @@ survives teardown. Terraform owns the Blob container and account.
 | `tasks/select-cluster.yaml` | Verifies the selected profile and kubeconfig before either playbook contacts the cluster |
 | `tasks/bootstrap-config.yaml` | Loads the selected cluster's bootstrap metadata and validates its shared secret store |
 | `tasks/argocd-oidc.yaml` | Validates the selected cluster's OIDC settings and administrator identities |
-| `tasks/quay-storage.yaml` | Validates external object storage settings and checks for an existing registry |
+| `tasks/quay-storage.yaml` | Validates the profile's external object storage settings for Quay |
 | `tasks/aro-preparation.yaml` | Grants the OpenShift administrator binding and seeds the ARO operator pull secret |
 | `tasks/external-secrets.yaml` | Starts External Secrets Operator, configures the shared store, and waits for its Secrets |
 | `templates/quay-storage-external-secret.yaml.j2` | Renders the ExternalSecret that supplies Quay's configuration bundle |

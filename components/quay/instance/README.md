@@ -18,5 +18,4 @@ This folder is managed by the `operands` ApplicationSet.
 - **Object storage** is supplied by the profile. ARO creates a dedicated Azure Blob account and container. External Secrets writes the `config.yaml` bundle into the `quay-storage-config` Secret referenced by `QuayRegistry`. [Prerequisites](../../../docs/prerequisites.md#object-storage-for-quay)
 - See [ADR-0012](../../../docs/decisions/0012-quay-registry-component-configuration.md) for the rationale behind the component choices.
 
-Bootstrap checks for an existing registry before selecting external storage.
-Plan image data migration separately when switching an existing registry's backend.
+Bootstrap prepares the external storage configuration for a fresh Quay deployment.

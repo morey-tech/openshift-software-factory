@@ -171,7 +171,7 @@ run "create_baseline" {
 
   assert {
     condition = (
-      azurerm_federated_identity_credential.eso.parent_id == output.eso_identity_id &&
+      azurerm_federated_identity_credential.eso.user_assigned_identity_id == output.eso_identity_id &&
       azurerm_federated_identity_credential.eso.issuer == "https://issuer.test.example" &&
       azurerm_federated_identity_credential.eso.subject == "system:serviceaccount:external-secrets-operator:external-secrets-sa"
     )

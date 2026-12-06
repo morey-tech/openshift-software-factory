@@ -12,7 +12,7 @@ This folder is managed by the `operators` ApplicationSet.
 
 ## Notes
 
-- **Channel:** `stable-3.11`
+- **Channel** is pinned to `stable-3.18` for fresh installations on OpenShift 4.22. [Red Hat operator life cycles](https://access.redhat.com/support/policy/updates/openshift_operators)
 - **Install plan approval:** Automatic
 - **Namespace:** `quay-operator` — created automatically by Argo CD (`CreateNamespace=true`)
-- **Manifests source:** Based on [redhat-cop/gitops-catalog](https://github.com/redhat-cop/gitops-catalog/tree/main/quay-operator/operator/base), copied locally with channel pinned to `stable-3.11` and namespace manifest omitted
+- The local manifests are based on the [Red Hat GitOps catalog](https://github.com/redhat-cop/gitops-catalog/tree/main/quay-operator/operator/base).

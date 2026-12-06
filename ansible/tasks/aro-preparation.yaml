@@ -10,15 +10,19 @@
 
 - name: Seed the additional operator pull credential
   vars:
-    pull_secret_path: "{{ lookup('ansible.builtin.env', 'PULL_SECRET_PATH') }}"
+    profile_pull_secret: "{{ terraform_profile_dir }}/pull-secret.txt"
+    default_pull_secret: >-
+      {{ profile_pull_secret if profile_pull_secret is file else playbook_dir ~ '/../terraform/pull-secret.txt' }}
+    pull_secret_path: "{{ lookup('ansible.builtin.env', 'PULL_SECRET_PATH') | default(default_pull_secret, true) }}"
   when: aro_existing_pull_secret.resources | length == 0
   block:
     - name: Require a local Red Hat pull secret file
       ansible.builtin.assert:
-        that:
-          - pull_secret_path | length > 0
-          - pull_secret_path is file
-        fail_msg: "Set PULL_SECRET_PATH to a local Red Hat pull-secret file to install operators on {{ inventory_hostname }}."
+        that: pull_secret_path is file
+        fail_msg: >-
+          Red Hat pull-secret file not found at {{ pull_secret_path }}.
+          Provide terraform/clusters/{{ inventory_hostname }}/pull-secret.txt
+          or terraform/pull-secret.txt, or set PULL_SECRET_PATH.
 
     - name: Create the additional operator pull Secret
       kubernetes.core.k8s:

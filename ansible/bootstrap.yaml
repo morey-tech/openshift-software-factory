@@ -9,15 +9,17 @@
     terraform_profile_platform: >-
       {{ lookup('ansible.builtin.file', terraform_platform_file) | trim
          if terraform_platform_file is file else '' }}
+    bootstrap_validate_certs: >-
+      {{ lookup('ansible.builtin.env', 'K8S_AUTH_VERIFY_SSL') | default(terraform_profile_platform == 'aro', true) }}
     sync_aro_console_secret: >-
       {{ terraform_profile_platform == 'aro' and aro_console_secret.remote_secret_key is not none }}
   module_defaults:
     kubernetes.core.k8s:
       kubeconfig: "{{ cluster_kubeconfig }}"
-      validate_certs: "{{ lookup('env', 'K8S_AUTH_VERIFY_SSL') | default('false', true) }}"
+      validate_certs: "{{ bootstrap_validate_certs }}"
     kubernetes.core.k8s_info:
       kubeconfig: "{{ cluster_kubeconfig }}"
-      validate_certs: "{{ lookup('env', 'K8S_AUTH_VERIFY_SSL') | default('false', true) }}"
+      validate_certs: "{{ bootstrap_validate_certs }}"
   pre_tasks:
     - ansible.builtin.import_tasks: tasks/select-cluster.yaml
     - ansible.builtin.import_tasks: tasks/bootstrap-config.yaml

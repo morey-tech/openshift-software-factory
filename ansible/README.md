@@ -33,16 +33,16 @@ make -C terraform cluster.nmorey.bootstrap-config
 
 The export writes `secret_store`, `argocd_oidc`, `quay_storage`, and
 `aro_console_secret` to `terraform/clusters/nmorey/bootstrap.json`. If the ARO
-cluster needs `kube-system/additional-pull-secret`, set `PULL_SECRET_PATH` to
-the absolute path of your local Red Hat pull secret. Ansible seeds it before
+cluster needs `kube-system/additional-pull-secret`, Ansible uses the profile's
+`pull-secret.txt` or the shared `terraform/pull-secret.txt`. An absolute
+`PULL_SECRET_PATH` overrides those locations. Ansible seeds the secret before
 installing External Secrets Operator (ESO). ESO then syncs the OpenShift
 console credential, Argo CD OIDC credential, and Quay configuration bundle
 from Key Vault. Use the Entra security group object ID for
 `argocd_oidc_admin_groups`.
 
 ```bash
-export PULL_SECRET_PATH="$PWD/terraform/pull-secret.txt"
-(cd ansible && K8S_AUTH_VERIFY_SSL=true ansible-playbook bootstrap.yaml --limit nmorey \
+(cd ansible && ansible-playbook bootstrap.yaml --limit nmorey \
   -e '{"argocd_oidc_admin_groups":["YOUR_ENTRA_GROUP_OBJECT_ID"]}')
 ```
 
@@ -93,8 +93,9 @@ configuration, and `credentials` to a map from driver option names to keys
 in the same secret backend. [Quay storage decision](../docs/decisions/0041-use-external-object-storage-for-quay.md)
 
 Both playbooks require an exact inventory hostname in `--limit` and a readable
-kubeconfig before running cluster tasks. Set `K8S_AUTH_VERIFY_SSL=true` to
-verify the API certificate with the trust from the kubeconfig.
+kubeconfig before running cluster tasks. ARO bootstrap verifies the API
+certificate by default using the kubeconfig's trust. Set
+`K8S_AUTH_VERIFY_SSL` to override certificate verification for either playbook.
 
 To remove the factory installation from `nmorey`, run teardown from the
 repository root.

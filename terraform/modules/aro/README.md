@@ -85,8 +85,9 @@ The Blob account key is stored in the cluster vault and delivered by the same
 External Secrets identity. Protect the Terraform state and any saved plan that
 contains credentials. [Quay storage decision](../../../docs/decisions/0041-use-external-object-storage-for-quay.md)
 
-On a fresh ARO HCP cluster, set `PULL_SECRET_PATH` to the absolute path of
-your Red Hat pull-secret file before starting Ansible. Bootstrap seeds
+On a fresh ARO HCP cluster, put the Red Hat pull secret in the profile's
+`pull-secret.txt` or use the shared `terraform/pull-secret.txt`. An absolute
+`PULL_SECRET_PATH` overrides these paths. Bootstrap seeds
 `kube-system/additional-pull-secret` as needed so the cluster can pull
 operator images. ESO then syncs the OpenShift console credential from Key
 Vault. For standalone credential repair, use the profile's `console-secret`

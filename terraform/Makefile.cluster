@@ -11,7 +11,7 @@ export TFVARS := $(CLUSTER_DIR)/terraform.tfvars
 export TF_DATA_DIR := $(CLUSTER_DIR)/.terraform
 export TF_WORKSPACE := default
 
-.PHONY: check-profile init plan apply
+.PHONY: check-profile init plan apply deploy
 
 check-profile:
 	@test -f "$(TFVARS)" || { echo "Missing $(TFVARS). See clusters/README.md." >&2; exit 1; }
@@ -21,5 +21,12 @@ init: check-profile
 
 plan apply: init
 	@set -e; $(prepare_inputs) terraform -chdir="$(TF_DIR)" $@ -var-file="$(TFVARS)"
+
+deploy: apply
+	$(MAKE) -f "$(ROOT_DIR)/Makefile.cluster" kubeconfig KUBECONFIG_PATH="$(CLUSTER_DIR)/kubeconfig"
+	chmod 600 "$(CLUSTER_DIR)/kubeconfig"
+	$(MAKE) -f "$(ROOT_DIR)/Makefile.cluster" bootstrap-config
+	@printf '\nTo bootstrap %s, run\n  cd %q\n  ansible-playbook bootstrap.yaml --limit %q\n' \
+	  "$(CLUSTER_PROFILE)" "$(abspath $(ROOT_DIR)/../ansible)" "$(CLUSTER_PROFILE)"
 
 include $(ROOT_DIR)/modules/$(PLATFORM)/Makefile.cluster

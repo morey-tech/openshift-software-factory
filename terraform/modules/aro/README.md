@@ -49,8 +49,12 @@ Review the plan for that profile before applying.
 [Terraform drift guide](docs/guides/terraform-drift.md)
 
 ```bash
-make -C terraform cluster.my-cluster.apply
+make -C terraform cluster.my-cluster.deploy
 ```
+
+The `deploy` target runs the Terraform apply, generates the profile's
+kubeconfig and bootstrap export, and prints the Ansible command. Use the
+individual targets below to refresh those files after an earlier apply.
 
 The External Secrets identity has Key Vault read access and trusts
 `external-secrets-operator/external-secrets-sa`. The root exports the identity

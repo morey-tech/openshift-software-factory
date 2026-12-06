@@ -18,8 +18,12 @@ From the repository root, select a profile for each operation.
 ```bash
 make -C terraform cluster.my-cluster.versions
 make -C terraform cluster.my-cluster.plan
-make -C terraform cluster.my-cluster.apply
+make -C terraform cluster.my-cluster.deploy
 ```
+
+The `deploy` target applies the selected profile, writes its kubeconfig and
+`bootstrap.json`, and prints the Ansible command to run next. Use `apply`
+for infrastructure changes alone.
 
 The Makefile selects the platform root and uses the selected profile's
 `infrastructure.tfstate` and `.terraform/` directory. Local state and saved

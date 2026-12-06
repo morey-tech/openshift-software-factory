@@ -31,9 +31,10 @@ Set `aro.bootstrap_admin_user_object_id` to select a specific Entra user,
 including for deployments using a service principal.
 [ARO preparation guide](../terraform/modules/aro/README.md#prepare-the-cluster-for-ansible)
 
-From the repository root, use your Azure CLI session to obtain a kubeconfig
-and export the applied profile settings, including the user's object ID and
-the OpenShift administrator's username.
+From the repository root, `make -C terraform cluster.nmorey.deploy` applies
+the profile, obtains the temporary kubeconfig, exports the bootstrap
+settings, and prints the playbook command. After an earlier apply, refresh
+the kubeconfig and bootstrap export with the individual targets.
 
 ```bash
 make -C terraform cluster.nmorey.kubeconfig

@@ -29,6 +29,9 @@ exported bootstrap settings, and optional jump box keys. Git ignores
 operator profiles and generated artifacts.
 Saved plans and state can contain credentials.
 
+The `deploy` target applies the profile, writes `kubeconfig` and
+`bootstrap.json` here, and prints the cluster-specific Ansible command.
+
 Every ARO profile provisions a dedicated Blob account and container for the
 factory Quay registry. With external authentication enabled, the ARO root
 looks up the bootstrap user in Entra. The `bootstrap-config` target writes the

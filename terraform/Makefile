@@ -11,7 +11,7 @@ TEST_ROOTS := $(ARO_MODULE) $(wildcard $(ARO_MODULE)/modules/*)
 help:
 	@printf '%s\n' \
 	  'make cluster.<profile>.<operation>' \
-	  '  init, plan, apply, destroy, versions, kubeconfig, pull-secret' \
+	  '  init, plan, apply, deploy, destroy, versions, kubeconfig, pull-secret' \
 	  '  setup, bootstrap-config, revoke-credentials, jump-key, jump, sshuttle.connect' \
 	  'See clusters/README.md for profiles and modules/aro/README.md for ARO operations.' \
 	  'Run make setup for ARO tooling, or make fmt, lint, and test for local checks.'

@@ -2,6 +2,7 @@
 
 Ansible configures the External Secrets operand and the shared
 `software-factory-secrets` store for `openshift-gitops` and `quay-operator`.
+It waits for a ready admission webhook endpoint before creating the store.
 ARO profiles with external authentication also allow `openshift-config` for
 the console credential. Ansible applies the ARO console ExternalSecret.
 Argo CD manages the ExternalSecrets for its own OIDC credential and for Quay

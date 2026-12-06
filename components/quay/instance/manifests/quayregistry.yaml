@@ -5,6 +5,8 @@ kind: QuayRegistry
 metadata:
   name: registry
   namespace: quay-operator
+  annotations:
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
 spec:
   configBundleSecret: quay-storage-config
   components:

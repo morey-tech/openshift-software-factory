@@ -44,7 +44,7 @@ TLS trust, and a credential reference. We expect these services to be broadly
 available across the target environments. This lets the factory use the
 provider's storage capabilities and avoids operating a storage stack in each
 cluster. The shared `QuayRegistry` references `quay-storage-config`, and the
-profile supplies the provider-specific `quay_storage` settings.
+profile supplies that YAML configuration in the shared secret backend.
 
 The same boundary applies to secret management. ARO uses Azure Key Vault as
 the secret backend, and the cluster runs External Secrets Operator (ESO) to
@@ -56,28 +56,27 @@ Vault. The platform team owns that service's availability and access policy.
 ### ARO implementation
 
 Every ARO profile creates a dedicated storage account and private Blob
-container. Terraform stores the account key in the profile's Key Vault and
-exports the storage settings and secret name as `quay_storage`. The
-`bootstrap-config` target bundles it with the independent `secret_store` and
-`argocd_oidc` outputs. The Quay Azure Blob driver uses the account key for
-storage operations and signed URLs.
+container. Terraform writes the storage configuration and account key to the
+profile's Key Vault as `quay-storage-config`. The Quay Azure Blob driver uses
+the account key for storage operations and signed URLs.
 [Quay Azure Blob driver](https://github.com/quay/quay/blob/v3.11.13/storage/azurestorage.py)
 
 Ansible uses the shared `software-factory-secrets` store. Argo CD uses it from
 `openshift-gitops`, Quay from `quay-operator`, and the ARO console from
 `openshift-config` when external authentication is configured. Each service
-defines its own ExternalSecret. ESO authenticates to Key Vault and generates
-the Quay configuration bundle in the Quay namespace. Limit creation and
-modification of ExternalSecrets in these namespaces to the platform team and
-its automation.
+defines its own ExternalSecret. Argo CD applies the Quay ExternalSecret in
+an earlier sync wave than the registry. ESO reads the entry and writes the
+Quay configuration bundle in the Quay namespace. Limit creation and
+modification of ExternalSecrets in these namespaces to the platform team
+and its automation.
 [ESO security guidance](https://external-secrets.io/latest/guides/security-best-practices/)
 
 ### Consequences
 
-* A site without a compatible backend must provide one before bootstrapping. Quay availability depends on the external service and the network path to it.
+* A site must provide a compatible backend before Quay can become ready. Quay availability depends on the external service and the network path to it.
 * The infrastructure or storage team owns capacity, retention, backup, and recovery for the backend. The factory team owns Quay's configuration and validates its storage access.
 * The Azure storage account, Blob data, and Key Vault entry follow the ARO profile's Terraform lifecycle. Use separately managed storage when images must survive cluster replacement.
-* Terraform state contains the account key. The bootstrap export contains only non-secret settings and Key Vault references.
+* Terraform state and the Key Vault entry contain the storage configuration and its account key.
 * Existing registries require a data migration before changing their backend. Coordinate GitOps rollout on existing deployments that follow the shared manifest.
 
 ### Confirmation

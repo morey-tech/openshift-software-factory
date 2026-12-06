@@ -1,16 +1,5 @@
 locals {
   quay_account_suffix = substr(sha256(lower("${module.aro.subscription_id}/${module.aro.resource_group_name}")), 0, 18)
-  quay_storage = {
-    driver = "AzureStorage"
-    options = {
-      azure_account_name = azurerm_storage_account.quay.name
-      azure_container    = azurerm_storage_container.quay.name
-      storage_path       = "/datastorage/registry"
-    }
-    credentials = {
-      azure_account_key = azurerm_key_vault_secret.quay_storage_key.name
-    }
-  }
 }
 
 resource "azurerm_storage_account" "quay" {
@@ -33,11 +22,25 @@ resource "azurerm_storage_container" "quay" {
   container_access_type = "private"
 }
 
-resource "azurerm_key_vault_secret" "quay_storage_key" {
-  name         = "quay-storage-account-key"
-  value        = azurerm_storage_account.quay.primary_access_key
+resource "azurerm_key_vault_secret" "quay_storage_config" {
+  name = "quay-storage-config"
+  value = yamlencode({
+    DISTRIBUTED_STORAGE_CONFIG = {
+      registry = [
+        "AzureStorage",
+        {
+          azure_account_name = azurerm_storage_account.quay.name
+          azure_account_key  = azurerm_storage_account.quay.primary_access_key
+          azure_container    = azurerm_storage_container.quay.name
+          storage_path       = "/datastorage/registry"
+        }
+      ]
+    }
+    DISTRIBUTED_STORAGE_DEFAULT_LOCATIONS = []
+    DISTRIBUTED_STORAGE_PREFERENCE        = ["registry"]
+  })
   key_vault_id = module.aro.key_vault_id
-  content_type = "text/plain"
+  content_type = "application/yaml"
 
   depends_on = [module.aro]
 }

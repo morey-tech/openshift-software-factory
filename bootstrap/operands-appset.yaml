@@ -45,6 +45,15 @@ spec:
         syncOptions:
           # See ../docs/decisions/0004-auto-create-namespaces-in-applicationsets.md
           - CreateNamespace=true
+  templatePatch: |
+    {{- if hasKey . "syncRetryLimit" }}
+    spec:
+      syncPolicy:
+        retry:
+          limit: {{ .syncRetryLimit | int }}
+    {{- else }}
+    {}
+    {{- end }}
   # See ../docs/decisions/0023-ignore-application-differences-for-sync-policy-and-target-revision.md
   ignoreApplicationDifferences:
     - jsonPointers:

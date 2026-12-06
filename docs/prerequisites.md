@@ -33,14 +33,17 @@ default. Use `oc get storageclass` on the target cluster to verify the default.
 
 ## Object storage for Quay
 
-ARO profiles provision Azure Blob Storage by default. Ansible waits for
-External Secrets to generate Quay's configuration bundle before GitOps
-deploys the registry. The Key Vault permissions belong to External Secrets.
-Quay uses the storage account key from the synced bundle.
+ARO profiles provision Azure Blob Storage and write the storage configuration
+and account key to the `quay-storage-config` entry in the profile's Key Vault.
+Argo CD applies the Quay ExternalSecret and waits for its configuration bundle
+before deploying the registry. ESO uses the cluster's federated identity to
+read the vault.
 [Quay storage decision](decisions/0041-use-external-object-storage-for-quay.md)
 
-Other profiles must supply external storage and pass its `quay_storage`
-settings to Ansible for the same configuration bundle workflow.
+When preparing a cluster elsewhere, supply external storage and store the
+Quay storage configuration as YAML under `quay-storage-config` in the shared
+secret backend. Include `DISTRIBUTED_STORAGE_CONFIG`,
+`DISTRIBUTED_STORAGE_DEFAULT_LOCATIONS`, and `DISTRIBUTED_STORAGE_PREFERENCE`.
 [Quay instance guide](../components/quay/instance/README.md)
 
 ## cert-manager for GitLab

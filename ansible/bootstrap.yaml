@@ -24,7 +24,6 @@
     - ansible.builtin.import_tasks: tasks/select-cluster.yaml
     - ansible.builtin.import_tasks: tasks/bootstrap-config.yaml
     - ansible.builtin.import_tasks: tasks/argocd-oidc.yaml
-    - ansible.builtin.import_tasks: tasks/quay-storage.yaml
   tasks:
     - name: Prepare the ARO cluster
       ansible.builtin.include_tasks: tasks/aro-preparation.yaml

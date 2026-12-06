@@ -72,8 +72,7 @@ oc get clusterversion
 The ARO root registers the factory Argo CD Route's `/auth/callback` on the
 cluster's Entra app. After applying, export the Route host and non-secret OIDC
 and secret store settings to the profile. The export also includes the
-console credential reference and the settings for Quay's dedicated Azure
-Blob container. During bootstrap, External Secrets uses the cluster's
+console credential reference. During bootstrap, External Secrets uses the cluster's
 federated identity to read the client credential from Key Vault. With Azure
 CLI user authentication, Terraform exports the signed-in user's Entra object
 ID and username. Ansible matches the object ID against the ID token's `oid`
@@ -86,9 +85,11 @@ the initial user across deployers or when using a service principal.
 make -C terraform cluster.my-cluster.bootstrap-config
 ```
 
-The Blob account key is stored in the cluster vault and delivered by the same
-External Secrets identity. Protect the Terraform state and any saved plan that
-contains credentials. [Quay storage decision](../../../docs/decisions/0041-use-external-object-storage-for-quay.md)
+The ARO root writes Quay's Blob storage configuration and account key to the
+`quay-storage-config` entry in the cluster vault. After bootstrap, Argo CD
+applies the ExternalSecret that syncs the bundle. Protect the Terraform state
+and any saved plan that contains credentials.
+[Quay storage decision](../../../docs/decisions/0041-use-external-object-storage-for-quay.md)
 
 On a fresh ARO HCP cluster, put the Red Hat pull secret in the profile's
 `pull-secret.txt` or use the shared `terraform/pull-secret.txt`. Ansible

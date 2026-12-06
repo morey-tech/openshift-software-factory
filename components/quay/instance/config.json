@@ -1,3 +1,4 @@
 {
-  "namespace": "quay-operator"
+  "namespace": "quay-operator",
+  "syncRetryLimit": 10
 }

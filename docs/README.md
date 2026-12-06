@@ -18,3 +18,4 @@
   - [Profile-local bootstrap inputs](decisions/0043-store-bootstrap-inputs-with-the-cluster-profile.md)
   - [Ansible installation in Dev Spaces](decisions/0044-install-ansible-with-workspace-python.md)
   - [Argo CD administrator access with Entra user IDs](decisions/0045-authorize-argocd-administrators-with-entra-user-ids.md)
+  - [GitOps ownership after bootstrap](decisions/0046-hand-off-bootstrap-resources-to-gitops.md)

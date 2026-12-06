@@ -44,9 +44,11 @@ Ansible reads `bootstrap.json` for the selected profile and verifies the ARO
 API certificate by default. When the cluster needs
 `kube-system/additional-pull-secret`, it uses the profile's `pull-secret.txt`
 or the shared `terraform/pull-secret.txt`. An absolute `PULL_SECRET_PATH`
-overrides those locations. Ansible seeds External Secrets Operator (ESO)
-and waits for the OpenShift console credential, Argo CD OIDC credential, and
-Quay configuration bundle. Argo CD then reconciles the ESO installation.
+overrides those locations. Ansible starts External Secrets Operator (ESO)
+and waits for the OpenShift console and Argo CD OIDC credentials. Argo CD
+then reconciles the ESO installation and deploys Quay, including its storage
+ExternalSecret.
+[Bootstrap and GitOps ownership](../docs/decisions/0046-hand-off-bootstrap-resources-to-gitops.md)
 
 ```bash
 (cd ansible && ansible-playbook bootstrap.yaml --limit nmorey)
@@ -95,12 +97,11 @@ OAuth scopes or explicit claim requests. External Secrets refreshes the
 Argo CD Secret every hour. Rotate the credential in the external store using
 the same key.
 
-Every profile supplies external object storage for Quay. ARO exports these
-settings automatically. When preparing a cluster elsewhere, provide
-`quay_storage` alongside `secret_store` and `argocd_oidc`. Set its
-`driver` to a Quay storage driver, `options` to the driver's non-secret
-configuration, and `credentials` to a map from driver option names to keys
-in the same secret backend. [Quay storage decision](../docs/decisions/0041-use-external-object-storage-for-quay.md)
+Every profile supplies external object storage for Quay. The Quay
+Application reads the `quay-storage-config` entry in the shared secret
+backend. ARO Terraform writes this entry with the Azure Blob configuration
+and credentials. Other deployments supply their own storage configuration
+under the same key. [Quay storage prerequisites](../docs/prerequisites.md#object-storage-for-quay)
 
 Both playbooks require an exact inventory hostname in `--limit` and a readable
 kubeconfig before running cluster tasks. Local modules use the selected
@@ -130,7 +131,5 @@ survives teardown. Terraform owns the Blob container and account.
 | `tasks/select-cluster.yaml` | Verifies the selected profile and kubeconfig before either playbook contacts the cluster |
 | `tasks/bootstrap-config.yaml` | Loads the selected cluster's bootstrap metadata and validates its shared secret store |
 | `tasks/argocd-oidc.yaml` | Validates the selected cluster's OIDC settings and administrator identities |
-| `tasks/quay-storage.yaml` | Validates the profile's external object storage settings for Quay |
 | `tasks/aro-preparation.yaml` | Grants the OpenShift administrator binding and seeds the ARO operator pull secret |
-| `tasks/external-secrets.yaml` | Seeds External Secrets Operator as needed, configures the shared store, and waits for its Secrets |
-| `templates/quay-storage-external-secret.yaml.j2` | Renders the ExternalSecret that supplies Quay's configuration bundle |
+| `tasks/external-secrets.yaml` | Seeds External Secrets Operator as needed, configures the shared store, and waits for the sign-in Secrets |

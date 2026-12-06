@@ -7,7 +7,7 @@
     name: profile_bootstrap
   when:
     - >-
-      argocd_oidc is not defined or secret_store is not defined or quay_storage is not defined
+      argocd_oidc is not defined or secret_store is not defined
       or (argocd_oidc_admin_users is not defined and argocd_oidc_admin_groups is not defined)
       or (terraform_profile_platform == 'aro'
           and (aro_console_secret is not defined or aro_openshift_admin_username is not defined))
@@ -19,7 +19,6 @@
     argocd_oidc_admin_users: "{{ argocd_oidc_admin_users | default(profile_bootstrap.argocd_oidc_admin_users | default([])) }}"
     argocd_oidc_admin_groups: "{{ argocd_oidc_admin_groups | default(profile_bootstrap.argocd_oidc_admin_groups | default([])) }}"
     secret_store: "{{ secret_store | default(profile_bootstrap.secret_store | default({})) }}"
-    quay_storage: "{{ quay_storage | default(profile_bootstrap.quay_storage | default({})) }}"
     aro_console_secret: "{{ aro_console_secret | default(profile_bootstrap.aro_console_secret | default({})) }}"
     aro_openshift_admin_username: "{{ aro_openshift_admin_username | default(profile_bootstrap.aro_openshift_admin_username | default(none)) }}"
 

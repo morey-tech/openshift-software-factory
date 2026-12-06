@@ -76,11 +76,6 @@ output "secret_store" {
   }
 }
 
-output "quay_storage" {
-  description = "Non-secret Quay storage settings and Key Vault secret name."
-  value       = local.quay_storage
-}
-
 output "cluster_version" { value = module.aro.cluster_version }
 output "cluster_channel" { value = module.aro.cluster_channel }
 output "node_pool_name" { value = module.aro.node_pool_name }

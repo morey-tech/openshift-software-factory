@@ -23,24 +23,25 @@ path of its kubeconfig. Keep kubeconfig files outside Git.
 
 For ARO, apply the profile with external authentication enabled. Terraform
 registers the Argo CD callback on the cluster's Entra application and stores
-its secret in the cluster's Key Vault. From the repository root, obtain a
-kubeconfig, prepare Red Hat operator image access, and export the OIDC settings.
+its secret in the cluster's Key Vault. From the repository root, use your
+Azure CLI session to obtain a kubeconfig, then export the bootstrap settings.
 
 ```bash
 make -C terraform cluster.nmorey.kubeconfig
-make -C terraform cluster.nmorey.pull-secret
 make -C terraform cluster.nmorey.bootstrap-config
 ```
 
-The export writes the `secret_store`, `argocd_oidc`, and `quay_storage`
-Terraform outputs to `terraform/clusters/nmorey/bootstrap.json`. ARO supplies
-the store and storage outputs even when you supply your own OIDC settings. Bootstrap installs
-External Secrets Operator first and uses the shared store to sync the OIDC
-credential and Quay configuration bundle. The Quay Application uses the
-profile's Azure Blob container. Use the Entra security group object ID for
+The export writes `secret_store`, `argocd_oidc`, `quay_storage`, and
+`aro_console_secret` to `terraform/clusters/nmorey/bootstrap.json`. If the ARO
+cluster needs `kube-system/additional-pull-secret`, set `PULL_SECRET_PATH` to
+the absolute path of your local Red Hat pull secret. Ansible seeds it before
+installing External Secrets Operator (ESO). ESO then syncs the OpenShift
+console credential, Argo CD OIDC credential, and Quay configuration bundle
+from Key Vault. Use the Entra security group object ID for
 `argocd_oidc_admin_groups`.
 
 ```bash
+export PULL_SECRET_PATH="$PWD/terraform/pull-secret.txt"
 (cd ansible && K8S_AUTH_VERIFY_SSL=true ansible-playbook bootstrap.yaml --limit nmorey \
   -e '{"argocd_oidc_admin_groups":["YOUR_ENTRA_GROUP_OBJECT_ID"]}')
 ```
@@ -103,8 +104,8 @@ repository root.
 ```
 
 Teardown waits for the targeted namespaces to terminate and removes the
-factory secret store. The operator stays available to the cluster, and
-Terraform owns the Blob container and account.
+factory secret store and the console ExternalSecret. The console Secret
+survives teardown. Terraform owns the Blob container and account.
 
 ## Contents
 
@@ -117,5 +118,6 @@ Terraform owns the Blob container and account.
 | `tasks/bootstrap-config.yaml` | Loads the selected cluster's bootstrap metadata and validates its shared secret store |
 | `tasks/argocd-oidc.yaml` | Validates the selected cluster's OIDC settings and administrator groups |
 | `tasks/quay-storage.yaml` | Validates external object storage settings and checks for an existing registry |
+| `tasks/aro-preparation.yaml` | Seeds the ARO operator pull secret before installing operators |
 | `tasks/external-secrets.yaml` | Starts External Secrets Operator, configures the shared store, and waits for its Secrets |
 | `templates/quay-storage-external-secret.yaml.j2` | Renders the ExternalSecret that supplies Quay's configuration bundle |

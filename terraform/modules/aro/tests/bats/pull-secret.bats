@@ -12,12 +12,11 @@ api_visibility = "Public"
 EOF
 }
 
-@test "plan preparation passes an absolute pull secret path to the ARO root" {
-  export PULL_SECRET_PATH="${BATS_TEST_DIRNAME}/testdata/pull-secret.json"
-  run bash -c 'source "$1"; prepare_terraform_inputs; jq -r .pull_secret_path <<<"$TF_VAR_operator_inputs"' \
+@test "plan preparation ignores the operator pull-secret file" {
+  export PULL_SECRET_PATH="${BATS_TEST_TMPDIR}/missing-pull-secret.json"
+  run bash -c 'source "$1"; prepare_terraform_inputs; jq -e "has(\"pull_secret_path\") | not" <<<"$TF_VAR_operator_inputs"' \
     _ "${BATS_TEST_DIRNAME}/../../scripts/lib.sh"
   [ "$status" -eq 0 ]
-  [ "$output" = "$PULL_SECRET_PATH" ]
 }
 
 @test "ensure-pull-secret skips when kube-system/additional-pull-secret exists" {
@@ -36,25 +35,12 @@ EOF
   [[ "$output" == *"additional-pull-secret"* ]]
 }
 
-@test "ensure-pull-secret reads Key Vault when PULL_SECRET_PATH is unset" {
+@test "ensure-pull-secret fails when the local file is missing" {
   unset PULL_SECRET_PATH
   export OC_HAS_ADDITIONAL_PULL_SECRET=0
-  export AZ_KV_PULL_SECRET=1
-  run bash "${BATS_TEST_DIRNAME}/../../scripts/prepare-pull-secret.sh"
-  [ "$status" -eq 0 ]
-  [[ "$output" == *"Key Vault"* ]]
-  [[ "$output" == *"cust-kv-test"* ]]
-  [[ "$output" == *"redhat-pull-secret"* ]]
-}
-
-@test "ensure-pull-secret fails when file and Key Vault secret are both missing" {
-  unset PULL_SECRET_PATH
-  export OC_HAS_ADDITIONAL_PULL_SECRET=0
-  export AZ_KV_PULL_SECRET=0
   run bash "${BATS_TEST_DIRNAME}/../../scripts/prepare-pull-secret.sh"
   [ "$status" -ne 0 ]
   [[ "$output" == *"PULL_SECRET_PATH"* ]]
-  [[ "$output" == *"Key Vault"* ]]
 }
 
 @test "prepare-pull-secret stops when the secret lookup is forbidden" {

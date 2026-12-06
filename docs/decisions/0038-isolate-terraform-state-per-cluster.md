@@ -40,7 +40,7 @@ inputs, state path, and Terraform data directory to each operation.
 
 The common `cluster` settings cover the name, region, OpenShift versions
 and release channels, worker pools, API and ingress visibility, bastion
-access, external authentication, and the pull-secret file. Platform modules
+access and external authentication. Platform modules
 translate these settings into their provider's terminology and resources.
 Settings specific to a provider can go in an optional provider object in the
 same `terraform.tfvars`. ARO is the first implementation. A future ROSA

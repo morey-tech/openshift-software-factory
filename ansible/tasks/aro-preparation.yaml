@@ -1,0 +1,36 @@
+---
+- name: Check whether the cluster already has the additional pull Secret
+  kubernetes.core.k8s_info:
+    api_version: v1
+    kind: Secret
+    name: additional-pull-secret
+    namespace: kube-system
+  register: aro_existing_pull_secret
+  no_log: true
+
+- name: Seed the additional operator pull credential
+  vars:
+    pull_secret_path: "{{ lookup('ansible.builtin.env', 'PULL_SECRET_PATH') }}"
+  when: aro_existing_pull_secret.resources | length == 0
+  block:
+    - name: Require a local Red Hat pull secret file
+      ansible.builtin.assert:
+        that:
+          - pull_secret_path | length > 0
+          - pull_secret_path is file
+        fail_msg: "Set PULL_SECRET_PATH to a local Red Hat pull-secret file to install operators on {{ inventory_hostname }}."
+
+    - name: Create the additional operator pull Secret
+      kubernetes.core.k8s:
+        state: present
+        definition:
+          apiVersion: v1
+          kind: Secret
+          metadata:
+            name: additional-pull-secret
+            namespace: kube-system
+          type: kubernetes.io/dockerconfigjson
+          data:
+            .dockerconfigjson: "{{ lookup('ansible.builtin.file', pull_secret_path, rstrip=false) | b64encode }}"
+      no_log: true
+      diff: false

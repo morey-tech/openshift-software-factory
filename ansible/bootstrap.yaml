@@ -3,6 +3,14 @@
   hosts: openshift_clusters
   gather_facts: false
   environment: "{{ cluster_auth_environment }}"
+  vars:
+    terraform_profile_dir: "{{ playbook_dir }}/../terraform/clusters/{{ inventory_hostname }}"
+    terraform_platform_file: "{{ terraform_profile_dir }}/platform"
+    terraform_profile_platform: >-
+      {{ lookup('ansible.builtin.file', terraform_platform_file) | trim
+         if terraform_platform_file is file else '' }}
+    sync_aro_console_secret: >-
+      {{ terraform_profile_platform == 'aro' and aro_console_secret.remote_secret_key is not none }}
   module_defaults:
     kubernetes.core.k8s:
       kubeconfig: "{{ cluster_kubeconfig }}"
@@ -16,6 +24,10 @@
     - ansible.builtin.import_tasks: tasks/argocd-oidc.yaml
     - ansible.builtin.import_tasks: tasks/quay-storage.yaml
   tasks:
+    - name: Prepare the ARO cluster
+      ansible.builtin.include_tasks: tasks/aro-preparation.yaml
+      when: terraform_profile_platform == 'aro'
+
     - ansible.builtin.import_tasks: tasks/external-secrets.yaml
 
     # --- OpenShift GitOps Operator ---

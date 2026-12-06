@@ -31,7 +31,7 @@ For a given factory revision and set of enabled components, clusters that meet t
 
 For a new cluster, the infrastructure operator supplies the permissions, networking, DNS, identity configuration, and installation content needed by the chosen provisioning tools. An existing cluster can enter at the same handoff after its operator verifies the required capabilities.
 
-Cluster preparation delivers a healthy OpenShift cluster with a reachable API, a kubeconfig with API trust and bootstrap permissions, and access to the operator catalogs and images needed to start GitOps. It also supplies the ingress, DNS, and persistent storage facilities required by the selected factory components. On ARO, the preparation tooling can obtain a temporary admin kubeconfig, configure the cluster's Entra login, and provide operator image pull access.
+Cluster preparation delivers a reachable OpenShift API, a kubeconfig with API trust and bootstrap permissions, and access to the operator catalogs and images needed to start GitOps. It also supplies the ingress, DNS, and persistent storage facilities required by the selected factory components. On ARO, Ansible uses the temporary admin kubeconfig to seed the pull secret. It installs External Secrets Operator, which syncs the OpenShift console credential from the profile's Key Vault. [ARO bootstrap preparation](0042-prepare-aro-clusters-during-bootstrap.md)
 
 ### Seed GitOps through the first sync
 
@@ -74,4 +74,4 @@ GitLab needs cert-manager before its operator can start. Quay needs object stora
 
 ## More Information
 
-The ARO infrastructure workflow ends when the cluster is ready for Ansible. It owns provisioning and preparation such as API credentials, cluster login, and operator image pull access. Ansible installs the factory GitOps seed, and Argo CD reconciles the shared manifests.
+The ARO infrastructure workflow provisions the cluster, registers its Entra application, and supplies the credentials and references used for preparation. Ansible configures the cluster prerequisites and the factory GitOps seed. Argo CD reconciles the shared manifests.

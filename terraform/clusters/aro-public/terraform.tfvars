@@ -9,7 +9,6 @@ cluster = {
   ingress_visibility     = "Public"
   enable_bastion         = false
   enable_external_auth   = true
-  # pull_secret_path = "/absolute/path/to/pull-secret.txt"
 
   worker_pools = {
     np-1 = {

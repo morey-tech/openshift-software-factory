@@ -63,11 +63,13 @@ exports the storage settings and secret name as `quay_storage`. The
 storage operations and signed URLs.
 [Quay Azure Blob driver](https://github.com/quay/quay/blob/v3.11.13/storage/azurestorage.py)
 
-Ansible uses one `software-factory-secrets` store for the two factory
-namespaces, `openshift-gitops` and `quay-operator`. Each service defines its
-own ExternalSecret. ESO authenticates to Key Vault and generates the Quay
-configuration bundle in the Quay namespace. Limit creation and modification
-of ExternalSecrets in both namespaces to the platform team and its automation.
+Ansible uses the shared `software-factory-secrets` store. Argo CD uses it from
+`openshift-gitops`, Quay from `quay-operator`, and the ARO console from
+`openshift-config` when external authentication is configured. Each service
+defines its own ExternalSecret. ESO authenticates to Key Vault and generates
+the Quay configuration bundle in the Quay namespace. Limit creation and
+modification of ExternalSecrets in these namespaces to the platform team and
+its automation.
 [ESO security guidance](https://external-secrets.io/latest/guides/security-best-practices/)
 
 ### Consequences

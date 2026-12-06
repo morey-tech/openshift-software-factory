@@ -17,7 +17,6 @@ output "key_vault_uri" { value = module.aro.key_vault_uri }
 output "tenant_id" { value = module.aro.tenant_id }
 output "oidc_issuer_url" { value = module.aro.oidc_issuer_url }
 output "etcd_key_version" { value = module.aro.etcd_key_version }
-output "pull_secret_key_vault_secret_name" { value = module.aro.pull_secret_key_vault_secret_name }
 output "identity_ids" { value = module.aro.identity_ids }
 output "eso_identity_id" { value = module.aro.eso_identity_id }
 output "eso_client_id" { value = module.aro.eso_client_id }

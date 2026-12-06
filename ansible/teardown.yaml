@@ -254,6 +254,22 @@
         - quay-operator
         - openshift-devspaces
 
+    - name: Check whether the ExternalSecret API is installed
+      kubernetes.core.k8s_info:
+        api_version: apiextensions.k8s.io/v1
+        kind: CustomResourceDefinition
+        name: externalsecrets.external-secrets.io
+      register: eso_secret_api
+
+    - name: Remove the console credential sync
+      kubernetes.core.k8s:
+        state: absent
+        api_version: external-secrets.io/v1
+        kind: ExternalSecret
+        namespace: openshift-config
+        name: software-factory-console-oidc
+      when: eso_secret_api.resources | length > 0
+
     - name: Check whether the External Secrets store API is installed
       kubernetes.core.k8s_info:
         api_version: apiextensions.k8s.io/v1

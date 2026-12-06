@@ -71,10 +71,6 @@ output "etcd_encryption_key_name" {
   value = local.etcd_encryption_key_name
 }
 
-output "pull_secret_key_vault_secret_name" {
-  value = var.pull_secret_key_vault_secret_name
-}
-
 output "key_vault_uri" {
   value = azurerm_key_vault.this.vault_uri
 }

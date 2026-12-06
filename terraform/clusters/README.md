@@ -10,8 +10,8 @@ mkdir terraform/clusters/my-cluster &&
 - `platform` selects the provisioning module. The supported value is `aro`.
 - `terraform.tfvars` holds all settings for the profile. The common
   `cluster` object covers the name, region, OpenShift versions and release
-  channels, visibility, worker pools, bastion, external authentication,
-  and pull-secret file. Each platform module maps these inputs to its
+  channels, visibility, worker pools, bastion, and external authentication.
+  Each platform module maps these inputs to its
   infrastructure and validates platform-specific values.
 - Optional Azure settings such as explicit resource group names and
   additional subnet reservations go in an `aro` object in the same file.
@@ -31,7 +31,8 @@ Saved plans and state can contain credentials.
 
 Every ARO profile provisions a dedicated Blob account and container for the
 factory Quay registry. The `bootstrap-config` target writes `bootstrap.json`
-with the `secret_store`, `argocd_oidc`, and `quay_storage` outputs.
+with the `secret_store`, `argocd_oidc`, and `quay_storage` outputs and the
+`aro_console_secret` Key Vault reference.
 [Quay storage decision](../../docs/decisions/0041-use-external-object-storage-for-quay.md)
 
 [Provision and prepare ARO](../modules/aro/README.md)

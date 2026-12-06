@@ -6,8 +6,8 @@ managed identities, Key Vault, the hosted control plane and worker pools,
 Entra authentication, and an optional jump box.
 
 `cluster` describes common OpenShift settings, including release channels,
-worker pools, bastion access, external authentication, and the pull-secret
-file. The module maps those inputs to ARO channel groups, an Azure jump VM,
+worker pools, bastion access, and external authentication. The module maps
+those inputs to ARO channel groups, an Azure jump VM,
 Entra, and Key Vault. The optional `aro` object adds Azure-specific details.
 Both interfaces are defined in [variables.tf](variables.tf). The calling root
 configures providers and the state backend. The software factory's
@@ -69,20 +69,12 @@ oc whoami
 oc get clusterversion
 ```
 
-For OpenShift console sign-in, the `console-secret` target installs the
-console client secret from Key Vault. The `external-auth` target also supports
-administrator access for Entra users or groups.
-
-```bash
-make -C terraform cluster.my-cluster.console-secret
-```
-
 The ARO root registers the factory Argo CD Route's `/auth/callback` on the
 cluster's Entra app. After applying, export the Route host and non-secret OIDC
 and secret store settings to the profile. The export also includes the
-settings for Quay's dedicated Azure Blob container. During bootstrap, External Secrets
-uses the cluster's federated identity to read the existing client credential
-directly from Key Vault. Ansible maps the selected Entra group object IDs to
+console credential reference and the settings for Quay's dedicated Azure
+Blob container. During bootstrap, External Secrets uses the cluster's
+federated identity to read the client credential from Key Vault. Ansible maps the selected Entra group object IDs to
 Argo CD roles. [Upstream ARO HCP GitOps guide](https://github.com/rh-mobb/validated-pattern-aro-hcp/blob/2ef4e7baf982e1522bcc696f0bd747fa168f58b4/docs/guides/gitops.md)
 
 ```bash
@@ -93,18 +85,12 @@ The Blob account key is stored in the cluster vault and delivered by the same
 External Secrets identity. Protect the Terraform state and any saved plan that
 contains credentials. [Quay storage decision](../../../docs/decisions/0041-use-external-object-storage-for-quay.md)
 
-Seed `kube-system/additional-pull-secret` if the cluster needs Red Hat
-operator image pull access.
-
-```bash
-PULL_SECRET_PATH=/absolute/path/to/pull-secret.txt \
-  make -C terraform cluster.my-cluster.pull-secret
-```
-
-The pull-secret target can also read the credential from the cluster's Key
-Vault. To store it during provisioning, set `cluster.pull_secret_path` in
-the profile's `terraform.tfvars` or pass `PULL_SECRET_PATH` to plan and
-apply. A relative path in `terraform.tfvars` resolves from `terraform/roots/aro/`.
+On a fresh ARO HCP cluster, set `PULL_SECRET_PATH` to the absolute path of
+your Red Hat pull-secret file before starting Ansible. Bootstrap seeds
+`kube-system/additional-pull-secret` as needed so the cluster can pull
+operator images. ESO then syncs the OpenShift console credential from Key
+Vault. For standalone credential repair, use the profile's `console-secret`
+or `pull-secret` target. [ARO HCP additional pull secrets](https://learn.microsoft.com/en-us/azure/openshift/howto-add-pull-secrets)
 
 For a private API, establish network and DNS access from the workstation
 that runs cluster preparation and Ansible. The optional jump box uses
@@ -112,7 +98,7 @@ that runs cluster preparation and Ansible. The optional jump box uses
 access the VNet. Set `cluster.enable_bastion` and `cluster.bastion_ssh_source_cidr`
 before planning the jump box.
 
-Once the API, ingress, and operator pull access are ready, continue with the
+Once the API and ingress are ready, continue with the
 factory's Ansible playbook. Select the inventory host that matches the Terraform
 profile ID. Ansible reads the profile's kubeconfig and `bootstrap.json` by default.
 [Ansible bootstrap guide](../../../ansible/README.md)

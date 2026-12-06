@@ -1,7 +1,7 @@
 SCRIPTS := $(ROOT_DIR)/modules/aro/scripts
 unexport CLUSTER_NAME RESOURCE_GROUP MANAGED_RESOURCE_GROUP API_VISIBILITY INGRESS_VISIBILITY
 
-# Shared plan and apply targets prepare local credential paths and the jump key.
+# Shared plan and apply targets prepare the local jump key.
 prepare_inputs = source "$(SCRIPTS)/lib.sh"; prepare_terraform_inputs;
 
 .PHONY: setup destroy versions kubeconfig revoke-credentials external-auth external-auth-delete console-secret bootstrap-config pull-secret jump-key jump sshuttle.connect sshuttle.disconnect sshuttle.status private-dns private-dns-delete
@@ -35,7 +35,8 @@ bootstrap-config: check-profile
 	  config=$$(mktemp "$(CLUSTER_DIR)/.bootstrap.XXXXXX"); \
 	  trap 'rm -f "$$config"' EXIT; \
 	  terraform -chdir="$(TF_DIR)" output -json | jq -e \
-	    '{secret_store: .secret_store.value, argocd_oidc: .argocd_oidc.value, quay_storage: .quay_storage.value} | select((.secret_store | type) == "object" and (.quay_storage | type) == "object")' \
+	    --arg console_target "$${EXTERNAL_AUTH_NAME:-entra}-console-openshift-console" \
+	    -f "$(SCRIPTS)/bootstrap-config.jq" \
 	    > "$$config" || { echo 'Apply the updated ARO configuration before exporting bootstrap settings.' >&2; exit 1; }; \
 	  mv -f "$$config" "$(CLUSTER_DIR)/bootstrap.json"
 

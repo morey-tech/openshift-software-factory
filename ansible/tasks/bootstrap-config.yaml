@@ -1,12 +1,14 @@
 ---
 - name: Load the profile's bootstrap settings
   vars:
-    bootstrap_file: "{{ playbook_dir }}/../terraform/clusters/{{ inventory_hostname }}/bootstrap.json"
+    bootstrap_file: "{{ terraform_profile_dir }}/bootstrap.json"
   ansible.builtin.include_vars:
     file: "{{ bootstrap_file }}"
     name: profile_bootstrap
   when:
-    - argocd_oidc is not defined or secret_store is not defined or quay_storage is not defined
+    - >-
+      argocd_oidc is not defined or secret_store is not defined or quay_storage is not defined
+      or (terraform_profile_platform == 'aro' and aro_console_secret is not defined)
     - bootstrap_file is file
 
 - name: Resolve the selected cluster's bootstrap settings
@@ -14,6 +16,7 @@
     argocd_oidc: "{{ argocd_oidc | default(profile_bootstrap.argocd_oidc | default({}, true)) }}"
     secret_store: "{{ secret_store | default(profile_bootstrap.secret_store | default({})) }}"
     quay_storage: "{{ quay_storage | default(profile_bootstrap.quay_storage | default({})) }}"
+    aro_console_secret: "{{ aro_console_secret | default(profile_bootstrap.aro_console_secret | default({})) }}"
 
 - name: Verify the shared secret store settings
   ansible.builtin.assert:
@@ -26,3 +29,17 @@
     fail_msg: >-
       Provide secret_store settings for {{ inventory_hostname }}. For ARO, apply
       the profile and run make -C terraform cluster.{{ inventory_hostname }}.bootstrap-config.
+
+- name: Verify the ARO console credential reference
+  ansible.builtin.assert:
+    that:
+      - aro_console_secret is mapping
+      - aro_console_secret.remote_secret_key is defined
+      - >-
+        aro_console_secret.remote_secret_key is none
+        or (aro_console_secret.remote_secret_key | length > 0
+            and aro_console_secret.target_name | default('', true) | length > 0)
+    fail_msg: >-
+      Regenerate the ARO console credential reference with
+      make -C terraform cluster.{{ inventory_hostname }}.bootstrap-config.
+  when: terraform_profile_platform == 'aro'

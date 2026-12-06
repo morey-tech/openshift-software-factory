@@ -129,22 +129,15 @@ ensure_kubeconfig_dir() {
 
 prepare_terraform_inputs() {
   require_cmd jq
-  local pull_secret="${PULL_SECRET_PATH:-${TF_VAR_pull_secret_path:-}}"
   local bastion_public_key="${TF_VAR_bastion_ssh_public_key:-${TF_VAR_jump_ssh_public_key:-}}"
   local bastion_private_key_path="${TF_VAR_bastion_ssh_private_key_path:-${TF_VAR_jump_ssh_private_key_path:-}}"
 
-  if [[ -n "${pull_secret}" ]]; then
-    pull_secret="$(expand_home_path "${pull_secret}")"
-    [[ -f "${pull_secret}" ]] || die "Missing pull secret file ${pull_secret}"
-    pull_secret="$(cd "$(dirname "${pull_secret}")" && pwd)/$(basename "${pull_secret}")"
-  fi
   if [[ -f "${CLUSTER_DIR}/jump.pub" ]]; then
     bastion_public_key="$(cat "${CLUSTER_DIR}/jump.pub")"
     bastion_private_key_path="${CLUSTER_DIR}/jump"
   fi
 
   TF_VAR_operator_inputs="$(jq -cn \
-    --arg pull_secret_path "${pull_secret}" \
     --arg bastion_ssh_public_key "${bastion_public_key}" \
     --arg bastion_ssh_private_key_path "${bastion_private_key_path}" \
     --arg bastion_ssh_source_cidr "${TF_VAR_bastion_ssh_source_cidr:-${TF_VAR_jump_ssh_source_prefix:-}}" \

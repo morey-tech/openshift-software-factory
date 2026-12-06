@@ -55,11 +55,6 @@ output "etcd_key_version" {
   value = module.identities.etcd_key_version
 }
 
-output "pull_secret_key_vault_secret_name" {
-  description = "Key Vault secret name for the Red Hat pull secret. Cluster preparation reads this secret; the value is never exported."
-  value       = module.identities.pull_secret_key_vault_secret_name
-}
-
 output "identity_ids" {
   description = "User-assigned identity resource IDs keyed by operator name."
   value       = module.identities.identity_ids

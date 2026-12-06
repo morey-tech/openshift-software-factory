@@ -6,8 +6,10 @@
 - A named Ansible inventory entry and a kubeconfig with permissions to install operators and create cluster-scoped resources. Terraform profiles use `terraform/clusters/<profile>/kubeconfig`. [Ansible cluster selection](../ansible/README.md#usage)
 - The `oc` CLI and `ansible-playbook` available on the machine running the bootstrap.
 
-For ARO with hosted control planes, follow the profile's cluster preparation
-steps for temporary admin credentials and Red Hat operator image access.
+For ARO with hosted control planes, obtain a temporary admin kubeconfig and
+have a local Red Hat pull secret available for a fresh cluster. Ansible
+configures operator image access first. External Secrets Operator then
+delivers the OpenShift console credential from Key Vault.
 [ARO cluster preparation](../terraform/modules/aro/README.md#prepare-the-cluster-for-ansible)
 
 ## Argo CD sign-in

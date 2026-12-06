@@ -56,14 +56,6 @@ case "${cmd}" in
                 list) echo "[]" ;;
               esac
               ;;
-            external-auth)
-              ea_action="${1:-}"
-              case "${ea_action}" in
-                show) echo '{"name":"entra"}' ;;
-                create) echo "created" ;;
-                delete) echo "deleted" ;;
-              esac
-              ;;
           esac
           ;;
         get-versions)

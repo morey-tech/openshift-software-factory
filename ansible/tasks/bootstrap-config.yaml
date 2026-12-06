@@ -8,15 +8,19 @@
   when:
     - >-
       argocd_oidc is not defined or secret_store is not defined or quay_storage is not defined
-      or (terraform_profile_platform == 'aro' and aro_console_secret is not defined)
+      or argocd_oidc_admin_groups is not defined
+      or (terraform_profile_platform == 'aro'
+          and (aro_console_secret is not defined or aro_openshift_admin_username is not defined))
     - bootstrap_file is file
 
 - name: Resolve the selected cluster's bootstrap settings
   ansible.builtin.set_fact:
     argocd_oidc: "{{ argocd_oidc | default(profile_bootstrap.argocd_oidc | default({}, true)) }}"
+    argocd_oidc_admin_groups: "{{ argocd_oidc_admin_groups | default(profile_bootstrap.argocd_oidc_admin_groups | default([])) }}"
     secret_store: "{{ secret_store | default(profile_bootstrap.secret_store | default({})) }}"
     quay_storage: "{{ quay_storage | default(profile_bootstrap.quay_storage | default({})) }}"
     aro_console_secret: "{{ aro_console_secret | default(profile_bootstrap.aro_console_secret | default({})) }}"
+    aro_openshift_admin_username: "{{ aro_openshift_admin_username | default(profile_bootstrap.aro_openshift_admin_username | default(none)) }}"
 
 - name: Verify the shared secret store settings
   ansible.builtin.assert:
@@ -30,7 +34,7 @@
       Provide secret_store settings for {{ inventory_hostname }}. For ARO, apply
       the profile and run make -C terraform cluster.{{ inventory_hostname }}.bootstrap-config.
 
-- name: Verify the ARO console credential reference
+- name: Verify the ARO Entra bootstrap settings
   ansible.builtin.assert:
     that:
       - aro_console_secret is mapping
@@ -38,8 +42,10 @@
       - >-
         aro_console_secret.remote_secret_key is none
         or (aro_console_secret.remote_secret_key | length > 0
-            and aro_console_secret.target_name | default('', true) | length > 0)
+            and aro_console_secret.target_name | default('', true) | length > 0
+            and aro_openshift_admin_username is string
+            and aro_openshift_admin_username | trim | length > 0)
     fail_msg: >-
-      Regenerate the ARO console credential reference with
+      Apply the ARO profile and regenerate its Entra bootstrap settings with
       make -C terraform cluster.{{ inventory_hostname }}.bootstrap-config.
   when: terraform_profile_platform == 'aro'

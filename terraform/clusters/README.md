@@ -30,9 +30,10 @@ operator profiles and generated artifacts.
 Saved plans and state can contain credentials.
 
 Every ARO profile provisions a dedicated Blob account and container for the
-factory Quay registry. The `bootstrap-config` target writes `bootstrap.json`
-with the `secret_store`, `argocd_oidc`, and `quay_storage` outputs and the
-`aro_console_secret` Key Vault reference.
-[Quay storage decision](../../docs/decisions/0041-use-external-object-storage-for-quay.md)
+factory Quay registry. With external authentication enabled, the ARO root
+provisions `<cluster-name>-argocd-admins` in Entra and adds the bootstrap
+user. The `bootstrap-config` target writes the group's object ID and the
+user's username to `bootstrap.json` for Ansible.
+[Ansible bootstrap guide](../../ansible/README.md#usage) · [Quay storage decision](../../docs/decisions/0041-use-external-object-storage-for-quay.md)
 
 [Provision and prepare ARO](../modules/aro/README.md)

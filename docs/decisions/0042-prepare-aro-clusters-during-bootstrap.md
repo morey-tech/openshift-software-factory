@@ -27,7 +27,9 @@ How should bootstrap supply the credentials in the order they are needed?
 
 ## Decision Outcome
 
-For an ARO profile, Ansible seeds `kube-system/additional-pull-secret` from
+For an ARO profile with external authentication, Ansible binds the Entra
+bootstrap user from Terraform to OpenShift `cluster-admin`. Ansible also
+seeds `kube-system/additional-pull-secret` from
 the operator's local Red Hat pull-secret file if the cluster needs one. This
 gives the cluster access to the catalog and images needed to run ESO. The ARO
 HCP creation API does not expose a pull-secret property. [ARO HCP cluster creation](https://learn.microsoft.com/en-us/azure/openshift/howto-create-custom-hosted-cluster#cluster-resource-properties) · [ARO HCP additional pull secrets](https://learn.microsoft.com/en-us/azure/openshift/howto-add-pull-secrets)

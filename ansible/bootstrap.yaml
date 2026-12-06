@@ -11,7 +11,7 @@
          if terraform_platform_file is file else '' }}
     bootstrap_validate_certs: >-
       {{ lookup('ansible.builtin.env', 'K8S_AUTH_VERIFY_SSL') | default(terraform_profile_platform == 'aro', true) }}
-    sync_aro_console_secret: >-
+    aro_entra_enabled: >-
       {{ terraform_profile_platform == 'aro' and aro_console_secret.remote_secret_key is not none }}
   module_defaults:
     kubernetes.core.k8s:

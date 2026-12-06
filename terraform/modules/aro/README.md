@@ -74,8 +74,14 @@ cluster's Entra app. After applying, export the Route host and non-secret OIDC
 and secret store settings to the profile. The export also includes the
 console credential reference and the settings for Quay's dedicated Azure
 Blob container. During bootstrap, External Secrets uses the cluster's
-federated identity to read the client credential from Key Vault. Ansible maps the selected Entra group object IDs to
-Argo CD roles. [Upstream ARO HCP GitOps guide](https://github.com/rh-mobb/validated-pattern-aro-hcp/blob/2ef4e7baf982e1522bcc696f0bd747fa168f58b4/docs/guides/gitops.md)
+federated identity to read the client credential from Key Vault. Terraform
+creates `<cluster-name>-argocd-admins` alongside the Entra app. With Azure
+CLI user authentication, Terraform adds the signed-in user to the group.
+Ansible uses the exported group ID for Argo CD RBAC and assigns the
+exported Entra username the OpenShift `cluster-admin` role. For service
+principal deployments, set `aro.bootstrap_admin_user_object_id` in the
+cluster profile to select the initial user.
+[Ansible bootstrap guide](../../../ansible/README.md#usage)
 
 ```bash
 make -C terraform cluster.my-cluster.bootstrap-config
@@ -86,12 +92,12 @@ External Secrets identity. Protect the Terraform state and any saved plan that
 contains credentials. [Quay storage decision](../../../docs/decisions/0041-use-external-object-storage-for-quay.md)
 
 On a fresh ARO HCP cluster, put the Red Hat pull secret in the profile's
-`pull-secret.txt` or use the shared `terraform/pull-secret.txt`. An absolute
-`PULL_SECRET_PATH` overrides these paths. Bootstrap seeds
-`kube-system/additional-pull-secret` as needed so the cluster can pull
-operator images. ESO then syncs the OpenShift console credential from Key
-Vault. For standalone credential repair, use the profile's `console-secret`
-or `pull-secret` target. [ARO HCP additional pull secrets](https://learn.microsoft.com/en-us/azure/openshift/howto-add-pull-secrets)
+`pull-secret.txt` or use the shared `terraform/pull-secret.txt`. Ansible
+seeds `kube-system/additional-pull-secret` as needed before ESO starts. ESO
+then syncs the OpenShift console credential from Key Vault. Once bootstrap
+completes, the configured Entra user can sign in to OpenShift and Argo CD.
+The standalone `pull-secret` target takes the file path through
+`PULL_SECRET_PATH`. [ARO HCP additional pull secrets](https://learn.microsoft.com/en-us/azure/openshift/howto-add-pull-secrets)
 
 For a private API, establish network and DNS access from the workstation
 that runs cluster preparation and Ansible. The optional jump box uses

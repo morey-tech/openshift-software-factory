@@ -22,28 +22,34 @@ outside Terraform, set `cluster_kubeconfig` on its host entry to the absolute
 path of its kubeconfig. Keep kubeconfig files outside Git.
 
 For ARO, apply the profile with external authentication enabled. Terraform
-registers the Argo CD callback on the cluster's Entra application and stores
-its secret in the cluster's Key Vault. From the repository root, use your
-Azure CLI session to obtain a kubeconfig, then export the bootstrap settings.
+registers the Argo CD callback on the cluster's Entra application, stores its
+client secret in Key Vault, and creates the Entra security group
+`<cluster-name>-argocd-admins`. With Azure CLI user authentication, Terraform
+adds the signed-in user to the group. Ansible binds the same Entra username
+to OpenShift `cluster-admin` using the temporary admin kubeconfig. For a
+deployment using a service principal, set `aro.bootstrap_admin_user_object_id`
+to the intended Entra user's object ID in the profile.
+[ARO preparation guide](../terraform/modules/aro/README.md#prepare-the-cluster-for-ansible)
+
+From the repository root, use your Azure CLI session to obtain a kubeconfig
+and export the applied profile settings, including the group's object ID and
+the OpenShift administrator's username.
 
 ```bash
 make -C terraform cluster.nmorey.kubeconfig
 make -C terraform cluster.nmorey.bootstrap-config
 ```
 
-The export writes `secret_store`, `argocd_oidc`, `quay_storage`, and
-`aro_console_secret` to `terraform/clusters/nmorey/bootstrap.json`. If the ARO
-cluster needs `kube-system/additional-pull-secret`, Ansible uses the profile's
-`pull-secret.txt` or the shared `terraform/pull-secret.txt`. An absolute
-`PULL_SECRET_PATH` overrides those locations. Ansible seeds the secret before
-installing External Secrets Operator (ESO). ESO then syncs the OpenShift
+Ansible reads `bootstrap.json` for the selected profile and verifies the ARO
+API certificate by default. When the cluster needs
+`kube-system/additional-pull-secret`, it uses the profile's `pull-secret.txt`
+or the shared `terraform/pull-secret.txt`. An absolute `PULL_SECRET_PATH`
+overrides those locations. External Secrets Operator then syncs the OpenShift
 console credential, Argo CD OIDC credential, and Quay configuration bundle
-from Key Vault. Use the Entra security group object ID for
-`argocd_oidc_admin_groups`.
+from Key Vault.
 
 ```bash
-(cd ansible && ansible-playbook bootstrap.yaml --limit nmorey \
-  -e '{"argocd_oidc_admin_groups":["YOUR_ENTRA_GROUP_OBJECT_ID"]}')
+(cd ansible && ansible-playbook bootstrap.yaml --limit nmorey)
 ```
 
 For other providers, register `https://<argocd-host>/auth/callback` with the
@@ -93,9 +99,8 @@ configuration, and `credentials` to a map from driver option names to keys
 in the same secret backend. [Quay storage decision](../docs/decisions/0041-use-external-object-storage-for-quay.md)
 
 Both playbooks require an exact inventory hostname in `--limit` and a readable
-kubeconfig before running cluster tasks. ARO bootstrap verifies the API
-certificate by default using the kubeconfig's trust. Set
-`K8S_AUTH_VERIFY_SSL` to override certificate verification for either playbook.
+kubeconfig before running cluster tasks. Set `K8S_AUTH_VERIFY_SSL` to override
+certificate verification for either playbook.
 
 To remove the factory installation from `nmorey`, run teardown from the
 repository root.
@@ -119,6 +124,6 @@ survives teardown. Terraform owns the Blob container and account.
 | `tasks/bootstrap-config.yaml` | Loads the selected cluster's bootstrap metadata and validates its shared secret store |
 | `tasks/argocd-oidc.yaml` | Validates the selected cluster's OIDC settings and administrator groups |
 | `tasks/quay-storage.yaml` | Validates external object storage settings and checks for an existing registry |
-| `tasks/aro-preparation.yaml` | Seeds the ARO operator pull secret before installing operators |
+| `tasks/aro-preparation.yaml` | Grants the OpenShift administrator binding and seeds the ARO operator pull secret |
 | `tasks/external-secrets.yaml` | Starts External Secrets Operator, configures the shared store, and waits for its Secrets |
 | `templates/quay-storage-external-secret.yaml.j2` | Renders the ExternalSecret that supplies Quay's configuration bundle |

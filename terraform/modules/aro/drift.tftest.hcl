@@ -100,6 +100,19 @@ mock_provider "azapi" {
 mock_provider "random" {}
 
 mock_provider "azuread" {
+  mock_data "azuread_user" {
+    defaults = {
+      user_principal_name = "bootstrap@example.com"
+    }
+  }
+
+  mock_resource "azuread_group_without_members" {
+    defaults = {
+      id        = "/groups/00000000-0000-0000-0000-000000000010"
+      object_id = "00000000-0000-0000-0000-000000000010"
+    }
+  }
+
   mock_resource "azuread_application" {
     defaults = {
       id        = "/applications/00000000-0000-0000-0000-000000000008"
@@ -167,6 +180,19 @@ run "create_baseline" {
   assert {
     condition     = contains(output.entra_web_redirect_uris, "https://software-factory-argocd-server-openshift-gitops.apps.aro.test.test.example/auth/callback")
     error_message = "Register the Argo CD callback in the cluster's apps domain."
+  }
+
+  assert {
+    condition     = one(output.argocd_admin_group_ids) == "00000000-0000-0000-0000-000000000010"
+    error_message = "Export the directory object ID of the profile's Argo CD security group."
+  }
+
+  assert {
+    condition = (
+      output.entra_bootstrap_admin_username == "bootstrap@example.com" &&
+      output.entra_console_secret_target_name == "entra-console-openshift-console"
+    )
+    error_message = "Export the Entra user and console Secret name used by Ansible."
   }
 
   assert {

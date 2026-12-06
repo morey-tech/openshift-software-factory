@@ -1,4 +1,22 @@
 ---
+- name: Grant the Entra bootstrap user OpenShift cluster-admin
+  when: aro_entra_enabled
+  kubernetes.core.k8s:
+    state: present
+    definition:
+      apiVersion: rbac.authorization.k8s.io/v1
+      kind: ClusterRoleBinding
+      metadata:
+        name: entra-cluster-admin
+      subjects:
+        - kind: User
+          apiGroup: rbac.authorization.k8s.io
+          name: "{{ aro_openshift_admin_username }}"
+      roleRef:
+        kind: ClusterRole
+        apiGroup: rbac.authorization.k8s.io
+        name: cluster-admin
+
 - name: Check whether the cluster already has the additional pull Secret
   kubernetes.core.k8s_info:
     api_version: v1

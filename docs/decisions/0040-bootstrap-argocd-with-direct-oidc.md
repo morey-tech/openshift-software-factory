@@ -38,7 +38,9 @@ This supersedes [ADR-0006](0006-cluster-admins-group-for-argocd-rbac.md).
 For ARO HCP, the Terraform root registers the factory Argo CD callback on the
 cluster's Entra application, following the upstream pattern. Terraform already
 stores the client secret in Key Vault and grants a federated identity read
-access. The profile's `bootstrap-config` target exports separate
+access. Terraform creates the profile's Argo CD administrator group in Entra,
+adds the bootstrap user as a member, and exports the group's object ID.
+The profile's `bootstrap-config` target exports separate
 `argocd_oidc` and `secret_store` settings for Ansible. Other providers can supply their External Secrets backend settings
 through inventory.
 [Upstream ARO HCP GitOps guide](https://github.com/rh-mobb/validated-pattern-aro-hcp/blob/2ef4e7baf982e1522bcc696f0bd747fa168f58b4/docs/guides/gitops.md)
@@ -46,7 +48,7 @@ through inventory.
 ### Consequences
 
 * Each cluster needs an OIDC application callback and administrator group values.
-* ARO registers both console and Argo CD callbacks on its existing Entra application. External Secrets refreshes the Argo CD credential from Key Vault. Refresh the OpenShift console client Secret through the console preparation target when rotating the shared credential.
+* ARO registers both console and Argo CD callbacks on its Entra application. External Secrets refreshes both credentials from Key Vault.
 * Factory teardown removes the factory ExternalSecrets and shared store. The cluster keeps the External Secrets installation for other consumers.
 * Bootstrap owns the effective RBAC policy. Rerun bootstrap when the group assignments or the shared base policy change.
 * Ansible authentication to the Kubernetes API still uses the profile kubeconfig.

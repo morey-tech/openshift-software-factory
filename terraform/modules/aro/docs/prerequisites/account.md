@@ -8,9 +8,10 @@
   access to the deployment's resource group where practical. Resource
   provider registration requires subscription-level access.
 - For Terraform-managed Entra authentication, the deployer needs permission
-  to register and manage the application in the tenant. Cluster preparation
-  also needs API administrator access and permission to read the relevant
-  Key Vault secrets when using that credential source.
+  to manage the application and security group in the tenant and to read the
+  bootstrap user's directory entry. Ansible uses the temporary administrator
+  kubeconfig to set OpenShift RBAC and starts ESO to sync the console
+  credential from Key Vault.
 
 ## Operator tooling
 

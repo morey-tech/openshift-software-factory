@@ -1,7 +1,12 @@
-# Entra app and HCP externalAuths for OpenShift console and CLI login. In-cluster console secret and
-# ClusterRoleBindings stay in scripts/external-auth.sh after kubeconfig.
+# Entra identities and HCP external authentication. Ansible configures in-cluster access.
 
 data "azuread_client_config" "current" {}
+
+data "azuread_user" "bootstrap_admin" {
+  count = var.create_argocd_admin_group ? 1 : 0
+
+  object_id = coalesce(var.bootstrap_admin_user_object_id, data.azuread_client_config.current.object_id)
+}
 
 resource "azuread_application" "this" {
   display_name                   = local.app_display_name
@@ -45,6 +50,23 @@ resource "azuread_application" "this" {
 resource "azuread_service_principal" "this" {
   client_id = azuread_application.this.client_id
   owners    = [data.azuread_client_config.current.object_id]
+}
+
+resource "azuread_group_without_members" "argocd_admins" {
+  count = var.create_argocd_admin_group ? 1 : 0
+
+  display_name            = "${var.cluster_name}-argocd-admins"
+  description             = "Argo CD administrators for ${var.cluster_name}"
+  security_enabled        = true
+  prevent_duplicate_names = true
+  owners                  = [data.azuread_client_config.current.object_id]
+}
+
+resource "azuread_group_member" "bootstrap_admin" {
+  count = var.create_argocd_admin_group ? 1 : 0
+
+  group_object_id  = azuread_group_without_members.argocd_admins[0].object_id
+  member_object_id = data.azuread_user.bootstrap_admin[0].object_id
 }
 
 resource "azuread_application_password" "this" {

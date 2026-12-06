@@ -22,7 +22,6 @@ kubeconfig
 /clusters/*/bootstrap.json
 /clusters/*/.bootstrap.*
 .kube/
-.external-auth/
 jump
 jump.pub
 sshuttle.pid

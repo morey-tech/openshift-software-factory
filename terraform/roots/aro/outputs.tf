@@ -33,6 +33,8 @@ output "dns_base_domain_prefix" { value = module.aro.dns_base_domain_prefix }
 output "entra_client_id" { value = module.aro.entra_client_id }
 output "entra_issuer_url" { value = module.aro.entra_issuer_url }
 output "entra_client_secret_name" { value = module.aro.entra_client_secret_name }
+output "entra_console_secret_target_name" { value = module.aro.entra_console_secret_target_name }
+output "entra_bootstrap_admin_username" { value = module.aro.entra_bootstrap_admin_username }
 output "entra_web_redirect_uris" { value = module.aro.entra_web_redirect_uris }
 
 output "argocd_oidc" {
@@ -47,6 +49,11 @@ output "argocd_oidc" {
     }
     remote_secret_key = module.aro.entra_client_secret_name
   } : null
+}
+
+output "argocd_oidc_admin_groups" {
+  description = "Entra security group object IDs used for Argo CD RBAC."
+  value       = module.aro.argocd_admin_group_ids
 }
 
 output "secret_store" {

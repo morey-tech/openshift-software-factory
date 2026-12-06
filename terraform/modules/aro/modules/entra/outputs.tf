@@ -8,6 +8,21 @@ output "application_object_id" {
   value       = azuread_application.this.object_id
 }
 
+output "argocd_admin_group_ids" {
+  description = "Entra object IDs for the provisioned Argo CD administrator group."
+  value       = azuread_group_without_members.argocd_admins[*].object_id
+}
+
+output "bootstrap_admin_username" {
+  description = "Entra username that Ansible binds to OpenShift cluster-admin."
+  value       = one(data.azuread_user.bootstrap_admin[*].user_principal_name)
+}
+
+output "console_secret_target_name" {
+  description = "OpenShift Secret name expected by the external authentication provider."
+  value       = "${var.external_auth_name}-console-openshift-console"
+}
+
 output "issuer_url" {
   description = "OIDC issuer URL for this tenant."
   value       = local.issuer_url

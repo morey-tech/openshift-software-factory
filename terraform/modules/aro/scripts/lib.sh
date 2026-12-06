@@ -76,8 +76,6 @@ load_tf() {
   : "${MANAGED_RESOURCE_GROUP:=${CLUSTER_NAME}-managed}"
   : "${KUBECONFIG_PATH:=${CLUSTER_DIR}/kubeconfig}"
   : "${API_VERSION:=2026-06-30-preview}"
-  : "${EXTERNAL_AUTH_NAME:=entra}"
-  : "${APP_DISPLAY_NAME:=${CLUSTER_NAME}-auth}"
   : "${API_VISIBILITY:=Public}"
   : "${INGRESS_VISIBILITY:=Public}"
 }
@@ -115,14 +113,6 @@ cluster_exists() {
     >/dev/null 2>&1
 }
 
-external_auth_exists() {
-  az aro hcp cluster external-auth show \
-    --resource-group "${RESOURCE_GROUP}" \
-    --cluster-name "${CLUSTER_NAME}" \
-    --name "${EXTERNAL_AUTH_NAME}" \
-    >/dev/null 2>&1
-}
-
 ensure_kubeconfig_dir() {
   mkdir -p "$(dirname "${KUBECONFIG_PATH}")"
 }
@@ -143,58 +133,4 @@ prepare_terraform_inputs() {
     --arg bastion_ssh_source_cidr "${TF_VAR_bastion_ssh_source_cidr:-${TF_VAR_jump_ssh_source_prefix:-}}" \
     '$ARGS.named | with_entries(select(.value != ""))')"
   export TF_VAR_operator_inputs
-}
-
-# Unique redirect URIs in first-seen order. Empty arguments are skipped.
-collect_redirect_uris() {
-  local -a out=()
-  local uri existing_uri exists
-  for uri in "$@"; do
-    [[ -n "${uri}" ]] || continue
-    exists=0
-    for existing_uri in "${out[@]+"${out[@]}"}"; do
-      if [[ "${existing_uri}" == "${uri}" ]]; then
-        exists=1
-        break
-      fi
-    done
-    if [[ "${exists}" -eq 0 ]]; then
-      out+=("${uri}")
-    fi
-  done
-  if ((${#out[@]} > 0)); then
-    printf '%s\n' "${out[@]}"
-  fi
-}
-
-existing_entra_redirect_uris() {
-  [[ -n "${CLIENT_ID:-}" ]] || return 0
-  az ad app show --id "${CLIENT_ID}" --query "web.redirectUris[]" -o tsv 2>/dev/null || true
-}
-
-# Merge console and localhost callbacks with URIs already on the Entra app.
-# Does not rotate the client secret.
-sync_entra_redirect_uris() {
-  local console_cb="${1:?console callback URL required}"
-  [[ -n "${CLIENT_ID:-}" ]] || die "CLIENT_ID is required to update Entra redirect URIs"
-  local -a existing=()
-  local line
-  while IFS= read -r line; do
-    [[ -n "${line}" ]] && existing+=("${line}")
-  done < <(existing_entra_redirect_uris)
-
-  local -a merged=()
-  while IFS= read -r line; do
-    [[ -n "${line}" ]] && merged+=("${line}")
-  done < <(collect_redirect_uris "${existing[@]+"${existing[@]}"}" "${console_cb}" "http://localhost:8000")
-
-  ((${#merged[@]} > 0)) || die "No Entra redirect URIs to set"
-  log "Entra redirect URIs: ${merged[*]}"
-  az ad app update --id "${CLIENT_ID}" --web-redirect-uris "${merged[@]}" >/dev/null
-  # oc-oidc uses Auth Code + PKCE on a random http://localhost:<port>/. Entra
-  # treats an app with a client secret as confidential unless public-client
-  # flows are enabled (AADSTS7000218). Native http://localhost allows any port.
-  az ad app update --id "${CLIENT_ID}" \
-    --is-fallback-public-client true \
-    --public-client-redirect-uris "http://localhost" >/dev/null
 }

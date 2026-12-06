@@ -19,6 +19,18 @@ variable "additional_web_redirect_uris" {
   default     = []
 }
 
+variable "create_argocd_admin_group" {
+  description = "Provision a dedicated Entra security group for Argo CD administrators."
+  type        = bool
+  default     = false
+}
+
+variable "bootstrap_admin_user_object_id" {
+  description = "Entra user to seed as the initial administrator. Defaults to the Terraform caller's Entra user."
+  type        = string
+  default     = null
+}
+
 variable "tenant_id" {
   description = "Entra tenant ID for the OIDC issuer URL."
   type        = string

@@ -4,7 +4,7 @@ unexport CLUSTER_NAME RESOURCE_GROUP MANAGED_RESOURCE_GROUP API_VISIBILITY INGRE
 # Shared plan and apply targets prepare the local jump key.
 prepare_inputs = source "$(SCRIPTS)/lib.sh"; prepare_terraform_inputs;
 
-.PHONY: setup destroy versions kubeconfig revoke-credentials external-auth external-auth-delete console-secret bootstrap-config pull-secret jump-key jump sshuttle.connect sshuttle.disconnect sshuttle.status private-dns private-dns-delete
+.PHONY: setup destroy versions kubeconfig revoke-credentials bootstrap-config pull-secret jump-key jump sshuttle.connect sshuttle.disconnect sshuttle.status private-dns private-dns-delete
 
 setup:
 	bash "$(SCRIPTS)/setup.sh"
@@ -21,21 +21,11 @@ kubeconfig: check-profile
 revoke-credentials: check-profile
 	bash "$(SCRIPTS)/credentials.sh" revoke
 
-external-auth: kubeconfig
-	bash "$(SCRIPTS)/external-auth.sh" create
-
-external-auth-delete: check-profile
-	bash "$(SCRIPTS)/external-auth.sh" delete
-
-console-secret: kubeconfig
-	bash "$(SCRIPTS)/external-auth.sh" console-secret
-
 bootstrap-config: check-profile
 	@set -e -o pipefail; \
 	  config=$$(mktemp "$(CLUSTER_DIR)/.bootstrap.XXXXXX"); \
 	  trap 'rm -f "$$config"' EXIT; \
 	  terraform -chdir="$(TF_DIR)" output -json | jq -e \
-	    --arg console_target "$${EXTERNAL_AUTH_NAME:-entra}-console-openshift-console" \
 	    -f "$(SCRIPTS)/bootstrap-config.jq" \
 	    > "$$config" || { echo 'Apply the updated ARO configuration before exporting bootstrap settings.' >&2; exit 1; }; \
 	  mv -f "$$config" "$(CLUSTER_DIR)/bootstrap.json"

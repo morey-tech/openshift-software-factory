@@ -20,5 +20,9 @@
       - argocd_oidc_admin_groups | reject('string') | list | length == 0
       - argocd_oidc_admin_groups | map('trim') | select('equalto', '') | list | length == 0
       - argocd_oidc_admin_groups | select('search', '[,\r\n]') | list | length == 0
-    fail_msg: "Set argocd_oidc_admin_groups to a list of nonempty OIDC group claim values without commas or line breaks."
+    fail_msg: >-
+      Set argocd_oidc_admin_groups to a list of nonempty OIDC group claim values
+      without commas or line breaks. For ARO, apply the profile with external
+      authentication enabled and run make -C terraform
+      cluster.{{ inventory_hostname }}.bootstrap-config.
 

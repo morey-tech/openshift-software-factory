@@ -88,6 +88,8 @@ module "entra" {
   tenant_id    = module.identities.tenant_id
   key_vault_id = module.identities.key_vault_id
 
+  create_argocd_admin_group      = contains(keys(var.oidc_web_redirects), "argocd")
+  bootstrap_admin_user_object_id = var.aro.bootstrap_admin_user_object_id
   additional_web_redirect_uris = [
     for name, host in local.oidc_web_hosts : "https://${host}${var.oidc_web_redirects[name].path}"
   ]

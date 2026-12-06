@@ -73,6 +73,7 @@ variable "aro" {
     outbound_type                  = optional(string, "LoadBalancer")
     cluster_image_registry_state   = optional(string, "Enabled")
     vault_visibility               = optional(string, "Public")
+    bootstrap_admin_user_object_id = optional(string)
 
     worker_pools = optional(map(object({
       disk_size_gib             = optional(number)

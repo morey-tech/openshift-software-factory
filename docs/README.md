@@ -15,3 +15,4 @@
   - [Direct OIDC for the factory Argo CD instance](decisions/0040-bootstrap-argocd-with-direct-oidc.md)
   - [External object storage for Quay](decisions/0041-use-external-object-storage-for-quay.md)
   - [ARO cluster preparation during bootstrap](decisions/0042-prepare-aro-clusters-during-bootstrap.md)
+  - [Profile-local bootstrap inputs](decisions/0043-store-bootstrap-inputs-with-the-cluster-profile.md)

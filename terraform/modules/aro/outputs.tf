@@ -124,6 +124,21 @@ output "entra_client_id" {
   value       = var.cluster.enable_external_auth ? module.entra[0].client_id : null
 }
 
+output "argocd_admin_group_ids" {
+  description = "Entra object IDs authorized as Argo CD administrators."
+  value       = var.cluster.enable_external_auth ? module.entra[0].argocd_admin_group_ids : []
+}
+
+output "entra_bootstrap_admin_username" {
+  description = "Entra username to grant OpenShift cluster-admin during Ansible bootstrap."
+  value       = var.cluster.enable_external_auth ? module.entra[0].bootstrap_admin_username : null
+}
+
+output "entra_console_secret_target_name" {
+  description = "OpenShift Secret name for the Entra console credential."
+  value       = var.cluster.enable_external_auth ? module.entra[0].console_secret_target_name : null
+}
+
 output "entra_issuer_url" {
   description = "OIDC issuer URL when enable_external_auth is true."
   value       = var.cluster.enable_external_auth ? module.entra[0].issuer_url : null

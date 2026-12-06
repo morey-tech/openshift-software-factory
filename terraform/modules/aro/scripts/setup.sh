@@ -20,7 +20,7 @@ check_tools() {
   if command -v oc >/dev/null 2>&1; then
     log "OpenShift CLI: $(oc version --client 2>/dev/null | head -1 || true)"
   else
-    log "WARN: oc not found (required for external-auth and kubeconfig validation)"
+    log "WARN: oc not found (required for OpenShift cluster preparation and kubeconfig validation)"
   fi
 }
 

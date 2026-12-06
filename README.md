@@ -62,7 +62,7 @@ Dev Spaces persists `/home/user` separately for each workspace. This preserves C
 
 The persistent home gives the installers a writable `~/.local` that survives workspace restarts. The devfile automatically runs the installers for Ansible, GitHub CLI (`gh`), Terraform, and Azure CLI (`az`) at workspace startup. The CLI tasks reuse compatible tools already on `PATH`. To rerun an installer, open **Tasks: Run Task** in the Command Palette and select **Install Ansible**, **Install GitHub CLI**, **Install Terraform**, or **Install Azure CLI**.
 
-The GitHub CLI and Terraform tasks verify release archives for Linux x86-64 and ARM64 and install their binaries in `~/.local/bin`. Azure CLI uses a separate Python virtual environment. [GitHub CLI decision](docs/decisions/0032-install-github-cli-in-dev-spaces.md) · [Terraform and Azure CLI decision](docs/decisions/0036-install-terraform-and-azure-cli-in-dev-spaces.md)
+The GitHub CLI and Terraform tasks verify release archives for Linux x86-64 and ARM64 and install their binaries in `~/.local/bin`. The Ansible task uses Python 3.11 to install the bootstrap requirements in the workspace user's home and makes `ansible-playbook` available on `PATH`. Azure CLI uses a dedicated virtual environment. [GitHub CLI decision](docs/decisions/0032-install-github-cli-in-dev-spaces.md) · [Terraform and Azure CLI decision](docs/decisions/0036-install-terraform-and-azure-cli-in-dev-spaces.md) · [Ansible installation decision](docs/decisions/0044-install-ansible-with-workspace-python.md)
 
 ## Documentation
 

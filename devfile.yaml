@@ -16,7 +16,13 @@ commands:
     exec:
       label: Install Ansible
       component: tools
-      commandLine: pip install --user -r ansible/requirements.txt
+      commandLine: |
+        (
+          set -eu
+          python3.11 -m pip --no-input --disable-pip-version-check install --user \
+            -r ansible/requirements.txt
+          ansible-doc -t module kubernetes.core.k8s >/dev/null
+        )
       workingDir: /projects/openshift-software-factory
   - id: install-github-cli
     exec:

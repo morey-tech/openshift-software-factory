@@ -63,9 +63,15 @@ oc get deploy -n cert-manager
 
 ## Ansible
 
-Install the dependencies on the control machine.
+Dev Spaces installs the bootstrap dependencies for the workspace user with
+Python 3.11 at startup. Run `ansible-playbook` directly in the terminal.
+To run the installer again, select **Install Ansible** from **Tasks: Run Task**.
+[Workspace devfile](../devfile.yaml)
+
+On another control machine, install the requirements from the repository
+root using a Python environment with pip. The `ansible` package includes
+`kubernetes.core`.
 
 ```bash
-pip install ansible kubernetes
-ansible-galaxy collection install kubernetes.core
+python -m pip install -r ansible/requirements.txt
 ```

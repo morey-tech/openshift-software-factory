@@ -16,3 +16,4 @@
   - [External object storage for Quay](decisions/0041-use-external-object-storage-for-quay.md)
   - [ARO cluster preparation during bootstrap](decisions/0042-prepare-aro-clusters-during-bootstrap.md)
   - [Profile-local bootstrap inputs](decisions/0043-store-bootstrap-inputs-with-the-cluster-profile.md)
+  - [Ansible installation in Dev Spaces](decisions/0044-install-ansible-with-workspace-python.md)

@@ -13,17 +13,17 @@
 #     └── template.yaml         (Quarkus golden path Template entity)
 set -euo pipefail
 
-GITLAB_SECRET_NAME="gitlab-initial-root-password"
-GITLAB_SECRET_NAMESPACE="gitlab-system"
-
 echo "Discovering apps domain from cluster ingress config..."
 APPS_DOMAIN=$(oc get ingresses.config.openshift.io cluster -o jsonpath='{.spec.domain}')
 GITLAB_URL="https://gitlab.${APPS_DOMAIN}"
 echo "GitLab URL: ${GITLAB_URL}"
 
-echo "Reading GitLab root password..."
-ROOT_PASSWORD=$(oc get secret "${GITLAB_SECRET_NAME}" -n "${GITLAB_SECRET_NAMESPACE}" \
-  -o jsonpath='{.data.password}' | base64 -d)
+PLATFORM_TOKEN=$(oc get secret gitlab-platform-token -n gitlab-system \
+  -o jsonpath='{.data.token}' | base64 -d)
+if [[ -z "$PLATFORM_TOKEN" ]]; then
+  echo "ERROR: GitLab platform token is empty" >&2
+  exit 1
+fi
 
 echo "Waiting for GitLab to become healthy..."
 # GitLab can take 30-60 minutes on initial deployment (Postgres migration,
@@ -43,21 +43,11 @@ until curl -skf --max-time 10 "${GITLAB_URL}/-/health" &>/dev/null; do
 done
 echo "GitLab is healthy."
 
-echo "Obtaining OAuth token for root user..."
-OAUTH_RESPONSE=$(curl -skf --max-time 15 \
-  --data "grant_type=password&username=root&password=${ROOT_PASSWORD}" \
-  "${GITLAB_URL}/oauth/token")
-OAUTH_TOKEN=$(echo "${OAUTH_RESPONSE}" | grep -o '"access_token":"[^"]*"' | cut -d'"' -f4)
-if [[ -z "${OAUTH_TOKEN}" ]]; then
-  echo "ERROR: Failed to obtain OAuth token from GitLab"
-  exit 1
-fi
-
 # Idempotency: if the top-level group already exists, nothing to do.
 echo "Checking if software-factory group already exists..."
 SF_STATUS=$(curl -sk --max-time 10 \
   -o /dev/null -w "%{http_code}" \
-  -H "Authorization: Bearer ${OAUTH_TOKEN}" \
+  -H "PRIVATE-TOKEN: ${PLATFORM_TOKEN}" \
   "${GITLAB_URL}/api/v4/groups/software-factory")
 if [[ "${SF_STATUS}" == "200" ]]; then
   echo "software-factory group already exists, nothing to do."
@@ -68,7 +58,7 @@ fi
 echo "Creating software-factory group..."
 SF_RESPONSE=$(curl -skf --max-time 15 \
   -X POST "${GITLAB_URL}/api/v4/groups" \
-  -H "Authorization: Bearer ${OAUTH_TOKEN}" \
+  -H "PRIVATE-TOKEN: ${PLATFORM_TOKEN}" \
   -H "Content-Type: application/json" \
   -d '{"name":"Software Factory","path":"software-factory","visibility":"private"}')
 SF_ID=$(echo "${SF_RESPONSE}" | grep -o '"id":[0-9]*' | head -1 | cut -d: -f2)
@@ -82,7 +72,7 @@ echo "Created software-factory group (id=${SF_ID})."
 echo "Creating platform subgroup..."
 PLATFORM_RESPONSE=$(curl -skf --max-time 15 \
   -X POST "${GITLAB_URL}/api/v4/groups" \
-  -H "Authorization: Bearer ${OAUTH_TOKEN}" \
+  -H "PRIVATE-TOKEN: ${PLATFORM_TOKEN}" \
   -H "Content-Type: application/json" \
   -d "{\"name\":\"Platform\",\"path\":\"platform\",\"parent_id\":${SF_ID},\"visibility\":\"private\"}")
 PLATFORM_ID=$(echo "${PLATFORM_RESPONSE}" | grep -o '"id":[0-9]*' | head -1 | cut -d: -f2)
@@ -96,7 +86,7 @@ echo "Created platform subgroup (id=${PLATFORM_ID})."
 echo "Creating apps subgroup..."
 APPS_RESPONSE=$(curl -skf --max-time 15 \
   -X POST "${GITLAB_URL}/api/v4/groups" \
-  -H "Authorization: Bearer ${OAUTH_TOKEN}" \
+  -H "PRIVATE-TOKEN: ${PLATFORM_TOKEN}" \
   -H "Content-Type: application/json" \
   -d "{\"name\":\"Apps\",\"path\":\"apps\",\"parent_id\":${SF_ID},\"visibility\":\"private\"}")
 APPS_ID=$(echo "${APPS_RESPONSE}" | grep -o '"id":[0-9]*' | head -1 | cut -d: -f2)
@@ -110,7 +100,7 @@ echo "Created apps subgroup (id=${APPS_ID})."
 echo "Creating software-factory-catalog project under platform..."
 CATALOG_RESPONSE=$(curl -skf --max-time 15 \
   -X POST "${GITLAB_URL}/api/v4/projects" \
-  -H "Authorization: Bearer ${OAUTH_TOKEN}" \
+  -H "PRIVATE-TOKEN: ${PLATFORM_TOKEN}" \
   -H "Content-Type: application/json" \
   -d "{\"name\":\"software-factory-catalog\",\"path\":\"software-factory-catalog\",\"namespace_id\":${PLATFORM_ID},\"visibility\":\"private\"}")
 CATALOG_ID=$(echo "${CATALOG_RESPONSE}" | grep -o '"id":[0-9]*' | head -1 | cut -d: -f2)
@@ -137,7 +127,7 @@ git init -b main
 git config user.email "platform-init@software-factory.local"
 git config user.name "Platform Init Job"
 git remote add origin \
-  "https://oauth2:${OAUTH_TOKEN}@${GITLAB_HOST}/software-factory/platform/software-factory-catalog.git"
+  "https://oauth2:${PLATFORM_TOKEN}@${GITLAB_HOST}/software-factory/platform/software-factory-catalog.git"
 
 # Copy the full template directory (catalog-info.yaml, template.yaml,
 # skeleton/, gitops-skeleton/) as the catalog repo root.

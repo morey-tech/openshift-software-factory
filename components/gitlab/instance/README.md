@@ -1,43 +1,50 @@
-# GitLab — Instance
+# GitLab instance
 
-This folder is managed by the `operands` ApplicationSet.
+The `operands` ApplicationSet deploys GitLab Community Edition in
+`gitlab-system`. Check that the installed operator accepts the chart version
+pinned in `manifests/gitlab.yaml`. An ARO profile's Terraform apply must publish
+`gitlab-services` before the Application can sync its external credentials.
+[Managed services decision](../../../docs/decisions/0050-provision-managed-services-for-gitlab.md) · [GitLab Operator releases](https://gitlab.com/gitlab-org/cloud-native/gitlab-operator/-/releases)
 
 ## Contents
 
-| File | Purpose |
-|------|---------|
-| `config.json` | Declares the target namespace (`gitlab-system`) for the Argo CD Application |
-| `manifests/gitlab-root-password-job.yaml` | `ServiceAccount`, `Role`, `RoleBinding`, and `Job` — generates the initial root password Secret |
-| `manifests/gitlab-root-password-job.sh` | Shell script (mounted as ConfigMap) that generates the password and creates the Secret with an ownerReference back to the Job |
-| `manifests/gitlab.yaml` | `GitLab` CR — deploys GitLab Community Edition (default wave 0, after the password Job at wave -1) |
-| `manifests/kustomization.yaml` | Kustomize resource list; generates the script ConfigMap |
+| Path | Purpose |
+| --- | --- |
+| `config.json` | ApplicationSet destination |
+| `manifests/gitlab.yaml` | GitLab chart version, OpenShift ingress, and service Secret references |
+| `manifests/gitlab-services-external-secret.yaml` | Syncs cloud connection settings from the factory secret store |
+| `manifests/gitlab-root-password-job.{yaml,sh}` | Generates the initial password for interactive sign-in |
+| `manifests/gitlab-domain-init-job.{yaml,sh}` | Sets the apps domain and external service endpoints on the GitLab CR |
+| `manifests/gitlab-bootstrap-tokens-job.{yaml,sh}` | Uses GitLab Toolbox to issue the initial platform and Developer Hub PATs |
+| `manifests/gitlab-platform-init-job.{yaml,sh}` | Creates the factory groups and seeds the catalog repository |
+| `manifests/kustomization.yaml` | Defines the resource list and generates Job script ConfigMaps |
 
-## Before Deploying
+## External services
 
-1. **Set the cluster domain** in `manifests/gitlab.yaml`: replace `CLUSTER_BASE_DOMAIN` with the cluster's apps domain:
-   ```bash
-   oc get ingresses.config.openshift.io cluster -o jsonpath='{.spec.domain}'
-   ```
-2. **Verify the chart version** in `manifests/gitlab.yaml` matches a version supported by the installed operator:
-   ```bash
-   oc get csv -n gitlab-system -o jsonpath='{.items[0].spec.version}'
-   ```
+For another platform, publish a JSON object under `gitlab-services` in the
+backend referenced by `software-factory-secrets`. The ExternalSecret copies
+its properties into a Kubernetes Secret of the same name.
 
-## Initial Root Password
+| Properties | Expected values |
+| --- | --- |
+| `postgresHost`, `postgresUser`, `postgresDatabase`, `postgresPassword` | PostgreSQL connection settings. The chart uses port 5432 and requires TLS. The user must be able to install the required extensions and run GitLab migrations. |
+| `redisHost`, `redisPort`, `redisPassword` | Redis connection settings for a TLS endpoint on a single logical database |
+| `objectStorage` | A YAML connection document supported by GitLab's consolidated object storage. Create the `gitlab-artifacts`, `gitlab-lfs`, `gitlab-packages`, and `gitlab-uploads` buckets or containers. |
 
-The `job-gitlab-root-password` Job generates a secure random password and creates the `gitlab-initial-root-password` Secret in `gitlab-system`. The Secret carries an `ownerReference` back to the Job so Argo CD displays it as a child resource in the Application UI. See [ADR-0018](../../../docs/decisions/0018-job-generated-secrets-with-owner-references.md).
+[GitLab external object storage settings](https://docs.gitlab.com/charts/advanced/external-object-storage/) · [GitLab installation requirements](https://docs.gitlab.com/install/requirements/)
 
-Retrieve the password after the Job completes:
+## Bootstrap credentials
+
+After GitOps reconciles the instance, the root password is available from
+`gitlab-initial-root-password`.
+
 ```bash
 oc get secret gitlab-initial-root-password -n gitlab-system -o jsonpath='{.data.password}' | base64 -d
 ```
 
-## What Is Disabled
-
-| Component | Reason |
-|-----------|--------|
-| `gitlab-runner` | This instance provides source control and hosts the software catalog |
-| `registry` | Quay serves as the container image registry |
-| `gitlab-pages` | Not needed for SCM-only use case |
-| `certmanager` (bundled) | OpenShift cert-manager operator is used instead |
-| `prometheus` | OpenShift ships Prometheus Adapter; set `prometheus.install=false` |
+The Toolbox Job issues `gitlab-platform-token` for the platform init Job and
+`gitlab-rhdh-token` for Developer Hub. The platform credential expires after
+seven days. The Developer Hub credential expires after 365 days and needs
+rotation before then if the profile is kept running. A production profile
+also needs a GitLab backup and restore procedure covering the database,
+Gitaly persistent volumes, and object storage.

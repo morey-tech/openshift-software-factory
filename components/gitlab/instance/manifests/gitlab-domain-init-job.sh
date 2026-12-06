@@ -1,34 +1,51 @@
 #!/usr/bin/env bash
-# Discovers the cluster apps domain from the OpenShift ingress config and
-# patches it into the GitLab CR's spec.chart.values.global.hosts.domain field.
-#
-# Idempotent: exits cleanly if the domain is already set.
-# See docs/decisions/0022-runtime-apps-domain-discovery-for-gitlab.md
+# Sets the cluster-specific, non-secret GitLab chart values.
 set -euo pipefail
 
-NAMESPACE="gitlab-system"
-CR_NAME="gitlab"
+APPS_DOMAIN=$(oc get ingresses.config.openshift.io cluster -o jsonpath='{.spec.domain}')
+POSTGRES_HOST=$(cat /services/postgresHost)
+POSTGRES_USER=$(cat /services/postgresUser)
+POSTGRES_DATABASE=$(cat /services/postgresDatabase)
+REDIS_HOST=$(cat /services/redisHost)
+REDIS_PORT=$(cat /services/redisPort)
 
-echo "Checking if domain is already set on GitLab CR..."
-CURRENT_DOMAIN=$(kubectl get gitlab "${CR_NAME}" -n "${NAMESPACE}" \
-  -o jsonpath='{.spec.chart.values.global.hosts.domain}' 2>/dev/null || true)
-
-if [[ -n "${CURRENT_DOMAIN}" ]]; then
-  echo "Domain already set to '${CURRENT_DOMAIN}', nothing to do."
-  exit 0
-fi
-
-echo "Discovering apps domain from cluster ingress config..."
-APPS_DOMAIN=$(kubectl get ingresses.config.openshift.io cluster \
-  -o jsonpath='{.spec.domain}')
-
-if [[ -z "${APPS_DOMAIN}" ]]; then
-  echo "ERROR: could not determine apps domain from cluster ingress config" >&2
+if ! [[ ${APPS_DOMAIN} =~ ^[a-zA-Z0-9.-]+$ &&
+        ${POSTGRES_HOST} =~ ^[a-zA-Z0-9.-]+$ &&
+        ${REDIS_HOST} =~ ^[a-zA-Z0-9.-]+$ &&
+        ${POSTGRES_USER} =~ ^[a-zA-Z0-9_]+$ &&
+        ${POSTGRES_DATABASE} =~ ^[a-zA-Z0-9_]+$ &&
+        ${REDIS_PORT} =~ ^[1-9][0-9]{0,4}$ ]] || (( REDIS_PORT > 65535 )); then
+  echo "ERROR: invalid apps domain or managed service connection settings" >&2
   exit 1
 fi
-echo "Discovered appsDomain: ${APPS_DOMAIN}"
 
-kubectl patch gitlab "${CR_NAME}" -n "${NAMESPACE}" --type=merge \
-  --patch "{\"spec\":{\"chart\":{\"values\":{\"global\":{\"hosts\":{\"domain\":\"${APPS_DOMAIN}\"}}}}}}"
+PATCH=$(cat <<EOF
+{
+  "spec": {
+    "chart": {
+      "values": {
+        "global": {
+          "hosts": {"domain": "${APPS_DOMAIN}"},
+          "psql": {
+            "host": "${POSTGRES_HOST}",
+            "username": "${POSTGRES_USER}",
+            "database": "${POSTGRES_DATABASE}"
+          },
+          "redis": {"host": "${REDIS_HOST}", "port": ${REDIS_PORT}}
+        }
+      }
+    }
+  }
+}
+EOF
+)
 
-echo "GitLab domain set to: ${APPS_DOMAIN}"
+for (( attempt = 1; attempt <= 24; attempt++ )); do
+  if [[ -n "$(oc get gitlab gitlab -n gitlab-system --ignore-not-found -o name)" ]]; then
+    oc patch gitlab gitlab -n gitlab-system --type=merge --field-manager=gitlab-domain-init --patch "${PATCH}"
+    exit 0
+  fi
+  sleep 5
+done
+echo "ERROR: GitLab CR was not created" >&2
+exit 1

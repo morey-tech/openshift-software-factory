@@ -5,6 +5,9 @@ date: 2026-03-22
 
 # Job-Generated GitLab Token for Red Hat Developer Hub
 
+[ADR-0050](0050-provision-managed-services-for-gitlab.md) updates how the
+GitLab and Developer Hub jobs provision their GitLab tokens.
+
 ## Context and Problem Statement
 
 Red Hat Developer Hub requires a GitLab personal access token (`GITLAB_TOKEN`) and a

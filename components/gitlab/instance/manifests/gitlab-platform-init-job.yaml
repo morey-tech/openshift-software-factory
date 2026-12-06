@@ -2,7 +2,7 @@
 #   - Creates the software-factory group hierarchy (top-level, platform, apps)
 #   - Creates the software-factory-catalog project under platform
 #   - Seeds catalog-info.yaml and template.yaml for RHDH golden path discovery
-# See docs/PLAN.md Phase 5.0 and docs/decisions/0024-gitlab-platform-init-job-for-bootstrap.md
+# See docs/decisions/0024-gitlab-group-init-job-for-bootstrap.md
 ---
 apiVersion: v1
 kind: ServiceAccount
@@ -23,7 +23,7 @@ rules:
   - apiGroups: [""]
     resources: ["secrets"]
     verbs: ["get"]
-    resourceNames: ["gitlab-initial-root-password"]
+    resourceNames: ["gitlab-platform-token"]
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
@@ -73,10 +73,8 @@ metadata:
   name: job-gitlab-platform-init
   namespace: gitlab-system
   annotations:
-    # Run after the GitLab CR (wave 0) is applied and the root password
-    # Secret (wave -1) exists. GitLab will not be healthy until after the
-    # CR is reconciled, and the script polls until it is.
-    argocd.argoproj.io/sync-wave: "1"
+    # Run after the bootstrap token Job publishes the platform credential.
+    argocd.argoproj.io/sync-wave: "3"
 spec:
   template:
     spec:

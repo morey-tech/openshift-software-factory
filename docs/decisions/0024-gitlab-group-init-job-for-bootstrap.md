@@ -5,6 +5,9 @@ date: 2026-03-23
 
 # Job-Based GitLab Group Bootstrap for RHDH Catalog Discovery
 
+[ADR-0050](0050-provision-managed-services-for-gitlab.md) updates how the
+platform init Job obtains its GitLab token.
+
 ## Context and Problem Statement
 
 The RHDH `gitlabOrg` catalog provider is configured to discover components from the

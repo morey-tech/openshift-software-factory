@@ -28,7 +28,7 @@ token's `oid` claim and binds the username to OpenShift `cluster-admin`.
 
 ## Persistent volumes
 
-Quay, Developer Hub, and Dev Spaces use persistent volume claims that rely on
+GitLab Gitaly, Quay, Developer Hub, and Dev Spaces use persistent volume claims that rely on
 the cluster's default StorageClass. ARO HCP supplies an Azure Disk CSI class by
 default. Use `oc get storageclass` on the target cluster to verify the default.
 [ARO HCP storage](https://learn.microsoft.com/en-us/azure/openshift/openshift-hosted-service-definition#storage)
@@ -65,6 +65,16 @@ for workloads that explicitly reference one.
 oc get certmanager cluster
 oc get deploy -n cert-manager
 ```
+
+## GitLab data services
+
+GitLab chart 10 requires PostgreSQL 17 or later within GitLab's supported
+version range, Redis, and external object storage. The factory uses TLS to
+connect to PostgreSQL and Redis. Apply the ARO Terraform profile to provision
+these services and publish their settings to the factory secret store. A
+cluster prepared outside Terraform must publish an equivalent
+`gitlab-services` entry. GitOps uses the entry when the factory syncs.
+[GitLab instance setup](../components/gitlab/instance/README.md) · [GitLab installation requirements](https://docs.gitlab.com/install/requirements/)
 
 ## Ansible
 

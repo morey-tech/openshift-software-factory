@@ -1,0 +1,80 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: job-gitlab-bootstrap-tokens
+  namespace: gitlab-system
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: job-gitlab-bootstrap-tokens
+  namespace: gitlab-system
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+rules:
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    resourceNames: ["gitlab-toolbox"]
+    verbs: ["get"]
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["get", "list"]
+  - apiGroups: [""]
+    resources: ["pods/exec"]
+    verbs: ["get", "create"]
+  - apiGroups: [""]
+    resources: ["secrets"]
+    resourceNames: ["gitlab-platform-token", "gitlab-rhdh-token"]
+    verbs: ["get"]
+  - apiGroups: [""]
+    resources: ["secrets"]
+    verbs: ["create"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: job-gitlab-bootstrap-tokens
+  namespace: gitlab-system
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: job-gitlab-bootstrap-tokens
+subjects:
+  - kind: ServiceAccount
+    name: job-gitlab-bootstrap-tokens
+    namespace: gitlab-system
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: job-gitlab-bootstrap-tokens
+  namespace: gitlab-system
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
+spec:
+  activeDeadlineSeconds: 4200
+  backoffLimit: 4
+  template:
+    spec:
+      restartPolicy: Never
+      serviceAccountName: job-gitlab-bootstrap-tokens
+      containers:
+        - name: bootstrap-tokens
+          image: registry.redhat.io/openshift4/ose-cli
+          command: ["/bin/bash", "/scripts/gitlab-bootstrap-tokens-job.sh"]
+          env:
+            - name: JOB_UID
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.labels['batch.kubernetes.io/controller-uid']
+          volumeMounts:
+            - name: scripts
+              mountPath: /scripts
+      volumes:
+        - name: scripts
+          configMap:
+            name: job-gitlab-bootstrap-tokens

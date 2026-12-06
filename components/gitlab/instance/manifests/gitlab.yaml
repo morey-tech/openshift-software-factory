@@ -1,10 +1,7 @@
 # GitLab Community Edition instance deployed via the GitLab Operator.
 #
-# spec.chart.values.global.hosts.domain is intentionally absent from this
-# manifest. It is discovered at sync time from the cluster's ingress config by
-# job-gitlab-domain-init (wave 1) and patched directly onto this CR.
-# Server-Side Apply (SSA) ensures Argo CD never owns that field, so selfHeal
-# will not revert the value. See docs/decisions/0022-runtime-apps-domain-discovery-for-gitlab.md
+# job-gitlab-domain-init sets the apps domain and service endpoints at sync
+# time. Server-Side Apply lets the Job own those fields.
 #
 # The operator chart version must match a version supported by the installed
 # operator. Find supported versions with:
@@ -22,7 +19,7 @@ spec:
   chart:
     # Pin to a specific GitLab chart version supported by the installed operator.
     # Check supported versions: https://gitlab.com/gitlab-org/cloud-native/gitlab-operator/-/releases
-    version: "9.9.4"
+    version: "10.6.3"
     values:
       global:
         edition: ce
@@ -31,9 +28,29 @@ spec:
           https: true
         initialRootPassword:
           secret: gitlab-initial-root-password
+        psql:
+          sslMode: require
+          password:
+            secret: gitlab-services
+            key: postgresPassword
+        redis:
+          scheme: rediss
+          auth:
+            secret: gitlab-services
+            key: redisPassword
+        appConfig:
+          object_store:
+            enabled: true
+            connection:
+              secret: gitlab-services
+              key: objectStorage
+        gatewayApi:
+          enabled: false
         # TLS is terminated by the OpenShift Router using the cluster wildcard
         # certificate (*.apps.<domain>) — cert-manager is not needed.
         ingress:
+          enabled: true
+          provider: none
           configureCertmanager: false
           class: openshift-default
           # TLS is terminated by the OpenShift Router using the cluster wildcard
@@ -51,8 +68,7 @@ spec:
         enabled: false
 
       # Do not install the bundled cert-manager — not needed with OpenShift Routes.
-      certmanager:
-        install: false
+      installCertmanager: false
 
       # GitLab provides source control and hosts the software catalog.
       gitlab-runner:

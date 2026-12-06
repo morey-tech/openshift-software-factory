@@ -15,7 +15,7 @@ SECRET_NAME="rhdh-secrets"
 SECRET_NAMESPACE="rhdh"
 JOB_NAME="job-rhdh-secrets-init"
 JOB_NAMESPACE="rhdh"
-GITLAB_SECRET_NAME="gitlab-initial-root-password"
+GITLAB_SECRET_NAME="gitlab-rhdh-token"
 GITLAB_SECRET_NAMESPACE="gitlab-system"
 ARGOCD_TOKEN_SECRET_NAME="rhdh-local-user"
 ARGOCD_TOKEN_SECRET_NAMESPACE="openshift-gitops"
@@ -78,51 +78,20 @@ fi
 echo "Discovering apps domain from cluster ingress config..."
 APPS_DOMAIN=$(oc get ingresses.config.openshift.io cluster \
   -o jsonpath='{.spec.domain}')
-GITLAB_URL="https://gitlab.${APPS_DOMAIN}"
-echo "GitLab URL: ${GITLAB_URL}"
-
-echo "Waiting for GitLab to become healthy..."
-MAX_ATTEMPTS=120
-ATTEMPT=0
-until curl -skf --max-time 5 "${GITLAB_URL}/-/health" &>/dev/null; do
-  ATTEMPT=$((ATTEMPT + 1))
-  HTTP_STATUS=$(curl -sk --max-time 5 -o /dev/null -w "%{http_code}" "${GITLAB_URL}/-/health" 2>&1 || true)
-  CURL_EXIT=$?
-  echo "  GitLab not ready yet (attempt ${ATTEMPT}/${MAX_ATTEMPTS}): HTTP=${HTTP_STATUS} curl_exit=${CURL_EXIT}"
-  if [[ ${ATTEMPT} -ge ${MAX_ATTEMPTS} ]]; then
-    echo "ERROR: GitLab did not become healthy after $((MAX_ATTEMPTS * 5))s"
-    exit 1
+echo "Waiting for the GitLab token Secret..."
+GITLAB_TOKEN=""
+for (( attempt = 1; attempt <= 420; attempt++ )); do
+  GITLAB_TOKEN=$(oc get secret "$GITLAB_SECRET_NAME" -n "$GITLAB_SECRET_NAMESPACE" \
+    --ignore-not-found -o jsonpath='{.data.token}' | base64 -d)
+  if [[ -n "$GITLAB_TOKEN" ]]; then
+    break
   fi
-  sleep 5
+  sleep 10
 done
-echo "GitLab is healthy."
-
-echo "Reading GitLab root password..."
-ROOT_PASSWORD=$(oc get secret "${GITLAB_SECRET_NAME}" -n "${GITLAB_SECRET_NAMESPACE}" \
-  -o jsonpath='{.data.password}' | base64 -d)
-
-echo "Obtaining OAuth token for root user..."
-OAUTH_RESPONSE=$(curl -skf --max-time 15 \
-  --data "grant_type=password&username=root&password=${ROOT_PASSWORD}" \
-  "${GITLAB_URL}/oauth/token")
-OAUTH_TOKEN=$(echo "${OAUTH_RESPONSE}" | grep -o '"access_token":"[^"]*"' | cut -d'"' -f4)
-if [[ -z "${OAUTH_TOKEN}" ]]; then
-  echo "ERROR: Failed to obtain OAuth token from GitLab"
+if [[ -z "$GITLAB_TOKEN" ]]; then
+  echo "ERROR: GitLab token Secret '$GITLAB_SECRET_NAME' is missing or empty" >&2
   exit 1
 fi
-
-echo "Creating GitLab personal access token for root user..."
-TOKEN_RESPONSE=$(curl -skf --max-time 15 \
-  -X POST "${GITLAB_URL}/api/v4/users/1/personal_access_tokens" \
-  -H "Authorization: Bearer ${OAUTH_TOKEN}" \
-  -H "Content-Type: application/json" \
-  -d '{"name":"rhdh-token","scopes":["read_api","read_repository","write_repository"]}')
-GITLAB_TOKEN=$(echo "${TOKEN_RESPONSE}" | grep -o '"token":"[^"]*"' | cut -d'"' -f4)
-if [[ -z "${GITLAB_TOKEN}" ]]; then
-  echo "ERROR: Failed to create personal access token"
-  exit 1
-fi
-echo "GitLab token created successfully."
 
 echo "Reading ArgoCD local-user token for 'rhdh'..."
 ARGOCD_TOKEN=$(oc get secret "${ARGOCD_TOKEN_SECRET_NAME}" \

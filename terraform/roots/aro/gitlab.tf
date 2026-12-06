@@ -64,7 +64,7 @@ resource "azurerm_managed_redis" "gitlab" {
   name                  = local.gitlab_name
   resource_group_name   = module.aro.resource_group_name
   location              = module.aro.location
-  sku_name              = "Balanced_B1"
+  sku_name              = coalesce(try(var.aro.gitlab_redis_sku, null), "Balanced_B1")
   public_network_access = "Disabled"
   tags                  = local.gitlab_tags
 

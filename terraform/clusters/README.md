@@ -15,6 +15,8 @@ mkdir terraform/clusters/my-cluster &&
   infrastructure and validates platform-specific values.
 - Optional Azure settings such as explicit resource group names and
   additional subnet reservations go in an `aro` object in the same file.
+  Use `aro.gitlab_redis_sku` to select a different
+  [GitLab Redis SKU](../roots/README.md) for the profile.
 
 Set `cluster.release_channel` for the control plane and
 `cluster.worker_release_channel` for the workers. A worker pool can set its

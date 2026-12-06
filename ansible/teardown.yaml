@@ -2,7 +2,7 @@
 - name: Teardown OpenShift Software Factory Bootstrap
   hosts: openshift_clusters
   gather_facts: false
-  environment: "{{ cluster_auth_environment }}"
+  environment: "{{ cluster_module_environment }}"
   module_defaults:
     kubernetes.core.k8s:
       kubeconfig: "{{ cluster_kubeconfig }}"

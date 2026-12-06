@@ -2,7 +2,7 @@
 - name: Bootstrap OpenShift Software Factory
   hosts: openshift_clusters
   gather_facts: false
-  environment: "{{ cluster_auth_environment }}"
+  environment: "{{ cluster_module_environment }}"
   vars:
     terraform_profile_dir: "{{ playbook_dir }}/../terraform/clusters/{{ inventory_hostname }}"
     terraform_platform_file: "{{ terraform_profile_dir }}/platform"

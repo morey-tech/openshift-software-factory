@@ -103,8 +103,10 @@ configuration, and `credentials` to a map from driver option names to keys
 in the same secret backend. [Quay storage decision](../docs/decisions/0041-use-external-object-storage-for-quay.md)
 
 Both playbooks require an exact inventory hostname in `--limit` and a readable
-kubeconfig before running cluster tasks. Set `K8S_AUTH_VERIFY_SSL` to override
-certificate verification for either playbook.
+kubeconfig before running cluster tasks. Local modules use the selected
+kubeconfig's current context and credentials. The module launcher removes
+inherited Kubernetes authentication overrides. Set `K8S_AUTH_VERIFY_SSL`
+to override certificate verification for either playbook.
 
 To remove the factory installation from `nmorey`, run teardown from the
 repository root.
@@ -124,6 +126,7 @@ survives teardown. Terraform owns the Blob container and account.
 | `bootstrap.yaml` | Installs the GitOps operator, applies the ArgoCD instance and standalone Application, then applies the root `bootstrap` Application |
 | `teardown.yaml` | Deletes the root Application (cascade), the standalone `openshift-gitops-instance` Application, project CSVs, and project namespaces in the correct order |
 | `inventory/hosts.yml` | Lists cluster profiles and their kubeconfig locations |
+| `profile-python.sh` | Runs local modules with the playbook's Python and clears inherited Kubernetes authentication overrides |
 | `tasks/select-cluster.yaml` | Verifies the selected profile and kubeconfig before either playbook contacts the cluster |
 | `tasks/bootstrap-config.yaml` | Loads the selected cluster's bootstrap metadata and validates its shared secret store |
 | `tasks/argocd-oidc.yaml` | Validates the selected cluster's OIDC settings and administrator identities |

@@ -33,7 +33,8 @@ set an explicit `cluster_kubeconfig` path for credentials produced elsewhere.
 
 Both playbooks require the exact hostname via `--limit` and check that the file
 is readable before contacting the cluster. Both pass that path explicitly to
-the Kubernetes modules. This supersedes the ambient kubeconfig selection in
+the Kubernetes modules and remove inherited overrides for their API host,
+context, and credentials. This supersedes the ambient kubeconfig selection in
 [ADR-0005](0005-explicit-kubeconfig-for-ansible-k8s-modules.md).
 
 ### Consequences

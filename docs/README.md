@@ -27,3 +27,4 @@
   - [cert-manager for GitLab through GitOps](decisions/0052-install-cert-manager-through-gitops.md)
   - [ARO worker sizing for nmorey](decisions/0053-size-nmorey-aro-workers-for-factory-workloads.md)
   - [Fixed replica counts for Quay and Clair](decisions/0054-run-quay-and-clair-with-fixed-replicas.md)
+  - [OpenShift readiness check before bootstrap](decisions/0055-check-openshift-readiness-before-bootstrap.md)

@@ -1,0 +1,45 @@
+---
+- name: Check OpenShift version readiness
+  vars:
+    version_resource: "{{ cluster_version_info.resources | default([]) | first | default({}) }}"
+    version_status: "{{ version_resource.status | default({}) }}"
+    version_conditions: "{{ version_status.conditions | default([]) }}"
+    available: "{{ version_conditions | selectattr('type', 'equalto', 'Available') | first | default({}) }}"
+    progressing: "{{ version_conditions | selectattr('type', 'equalto', 'Progressing') | first | default({}) }}"
+    latest_rollout: "{{ version_status.history | default([]) | first | default({}) }}"
+    target_version: "{{ version_status.desired.version | default('', true) }}"
+    completed_rollout: >-
+      {{ version_status.history | default([]) | selectattr('state', 'equalto', 'Completed') | first | default({}) }}
+  block:
+    - name: Require a stable OpenShift version
+      kubernetes.core.k8s_info:
+        api_version: config.openshift.io/v1
+        kind: ClusterVersion
+        name: version
+      register: cluster_version_info
+      until: >-
+        cluster_version_info is failed or cluster_version_info.resources | default([]) | length != 1 or (
+          available.status | default('Unknown') == 'True'
+          and progressing.status | default('Unknown') == 'False'
+          and latest_rollout.state | default('') == 'Completed'
+          and target_version | length > 0
+          and latest_rollout.version | default('') == target_version
+        )
+      retries: 240
+      delay: 30
+
+    - name: Require the OpenShift ClusterVersion resource
+      ansible.builtin.assert:
+        that: cluster_version_info.resources | length == 1
+        quiet: true
+        fail_msg: The OpenShift API did not return ClusterVersion/version.
+  rescue:
+    - name: Report the OpenShift version readiness failure
+      ansible.builtin.fail:
+        msg: |-
+          OpenShift {{ inventory_hostname }} is not ready for bootstrap.
+          Last completed version {{ completed_rollout.version | default('unknown', true) }}, target {{ target_version | default('unknown', true) }}.
+          Available={{ available.status | default('Unknown') }}, Progressing={{ progressing.status | default('Unknown') }}.
+          {{ progressing.message | default(ansible_failed_result.msg | default('OpenShift progress details are unavailable.', true), true) }}
+          Check the cluster version and rerun bootstrap once it is stable.
+          oc --kubeconfig {{ cluster_kubeconfig | quote }} get clusterversion version

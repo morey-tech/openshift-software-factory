@@ -22,6 +22,7 @@
       validate_certs: "{{ bootstrap_validate_certs }}"
   pre_tasks:
     - ansible.builtin.import_tasks: tasks/select-cluster.yaml
+    - ansible.builtin.import_tasks: tasks/cluster-prechecks.yaml
     - ansible.builtin.import_tasks: tasks/bootstrap-config.yaml
     - ansible.builtin.import_tasks: tasks/argocd-oidc.yaml
   tasks:

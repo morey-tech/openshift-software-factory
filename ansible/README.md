@@ -45,6 +45,14 @@ make -C terraform cluster.nmorey.kubeconfig
 make -C terraform cluster.nmorey.bootstrap-config
 ```
 
+Bootstrap first checks OpenShift's `ClusterVersion` with the selected
+kubeconfig. The target release must have completed its rollout with
+`Available=True` and `Progressing=False`. A stable cluster passes immediately.
+While the version is settling, Ansible checks again every 30 seconds for
+about two hours. If the check times out, it reports the versions and rollout
+status so you can investigate and retry.
+[Bootstrap readiness decision](../docs/decisions/0055-check-openshift-readiness-before-bootstrap.md)
+
 Ansible reads `bootstrap.json` for the selected profile and verifies the ARO
 API certificate by default. When the cluster needs
 `kube-system/additional-pull-secret`, it uses the profile's `pull-secret.txt`
@@ -133,6 +141,7 @@ survives teardown. Terraform owns the Blob container and account.
 | `inventory/hosts.yml` | Lists cluster profiles and their kubeconfig locations |
 | `profile-python.sh` | Runs local modules with the playbook's Python and clears inherited Kubernetes authentication overrides |
 | `tasks/select-cluster.yaml` | Verifies the selected profile and kubeconfig before either playbook contacts the cluster |
+| `tasks/cluster-prechecks.yaml` | Requires a stable OpenShift version before bootstrap makes changes |
 | `tasks/bootstrap-config.yaml` | Loads the selected cluster's bootstrap metadata and validates its shared secret store |
 | `tasks/argocd-oidc.yaml` | Validates the selected cluster's OIDC settings and administrator identities |
 | `tasks/aro-preparation.yaml` | Grants the OpenShift administrator binding and seeds the ARO operator pull secret |

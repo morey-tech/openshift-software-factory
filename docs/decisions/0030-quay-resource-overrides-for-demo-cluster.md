@@ -5,6 +5,8 @@ date: 2026-03-25
 
 # Quay Resource Overrides to Prevent Pod Scheduling Starvation on Demo Cluster
 
+The resource requests below still apply. [ADR-0054](0054-run-quay-and-clair-with-fixed-replicas.md) sets the replica counts for Quay and Clair.
+
 ## Context and Problem Statement
 
 After deploying the QuayRegistry with all components managed, the Quay Operator provisioned
@@ -32,7 +34,7 @@ Quay alone and preventing other pods from being scheduled.
 
 ## Considered Options
 
-* **Resource overrides via `spec.components[].overrides`** — reduce CPU requests and cap Clair replicas in the QuayRegistry CR
+* **Resource overrides via `spec.components[].overrides`** — reduce CPU requests in the QuayRegistry CR
 * **Unmanage Clair** — set `clair: managed: false` to remove it entirely
 * **Scale the cluster** — add more worker nodes to absorb the default requests
 
@@ -48,8 +50,8 @@ The following overrides are applied:
 | Component | Override | Value | Rationale |
 |-----------|----------|-------|-----------|
 | `quay` | `resources.requests.cpu` | `500m` | Default 2 cores is production-sized; 500m is sufficient for demo pipeline throughput |
-| `quay` | `resources.requests.memory` | `2Gi` | Retain operator default to avoid OOMKill |
-| `clair` | `resources.requests.cpu` | `100m` | Clair scans are background/async; low request keeps HPA scale-out conservative vs the 2-core default that drove 10 replicas |
+| `quay` | `resources.requests.memory` | `2Gi` | Retain the operator's default memory reservation |
+| `clair` | `resources.requests.cpu` | `100m` | Reduce the reservation per pod for scans that run in the background |
 | `clair` | `resources.requests.memory` | `512Mi` | Reduced from 2Gi default; sufficient for CVE database and scan queue at low concurrency |
 
 ### Consequences
@@ -83,9 +85,9 @@ number of `clair-app` replicas should not exceed 2.
 
 * Good, because components remain fully managed by the operator
 * Good, because overrides are expressed declaratively in the QuayRegistry CR — GitOps-friendly
-* Good, because reduced Clair CPU request keeps the HPA from scaling aggressively — HPA scales on utilisation relative to the request, so a 100m request produces far more conservative scale-out than the 2-core default
+* Lower CPU requests reduce the scheduler reservation per pod and raise the CPU utilization percentage used by the HPA at the same actual usage.
 * Bad, because operator upgrades may change default requests; overrides may need revisiting
-* Bad, because `overrides.replicas` cannot be set when `horizontalpodautoscaler` is managed — replica count is indirectly controlled via the resource request instead
+* Bad, because `overrides.replicas` requires disabling the operator-managed horizontal pod autoscalers.
 
 ### Unmanage Clair
 

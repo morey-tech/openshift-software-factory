@@ -6,6 +6,7 @@ date: 2026-03-21
 # Quay Registry Component Configuration
 
 The current factory supplies external object storage. [ADR-0041](0041-use-external-object-storage-for-quay.md) updates the object storage decision below.
+Quay and Clair use fixed replica counts under [ADR-0054](0054-run-quay-and-clair-with-fixed-replicas.md).
 
 ## Context and Problem Statement
 

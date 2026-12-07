@@ -1,5 +1,6 @@
 # Reference: https://docs.redhat.com/en/documentation/red_hat_quay/3.12/html-single/deploying_the_red_hat_quay_operator_on_openshift_container_platform/
 # See docs/decisions/0012-quay-registry-component-configuration.md
+# Replica counts: docs/decisions/0054-run-quay-and-clair-with-fixed-replicas.md
 apiVersion: quay.redhat.com/v1
 kind: QuayRegistry
 metadata:
@@ -13,6 +14,7 @@ spec:
     - kind: quay
       managed: true
       overrides:
+        replicas: 2
         resources:
           requests:
             cpu: 500m
@@ -22,16 +24,17 @@ spec:
     - kind: clair             # Vulnerability scanning for stored images
       managed: true
       overrides:
+        replicas: 2
         resources:
           requests:
-            cpu: 100m         # Low request keeps HPA scale-out conservative vs default 2 cores
+            cpu: 100m
             memory: 512Mi
     - kind: clairpostgres
       managed: true
     - kind: redis
       managed: true
-    - kind: horizontalpodautoscaler  # Scale under pipeline push/pull load
-      managed: true
+    - kind: horizontalpodautoscaler
+      managed: false
     - kind: route             # Expose registry externally for cluster image pulls
       managed: true
     - kind: mirror

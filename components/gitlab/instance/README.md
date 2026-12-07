@@ -17,7 +17,7 @@ pinned in `manifests/gitlab.yaml`. An ARO profile's Terraform apply must publish
 | `manifests/gitlab-root-password-job.{yaml,sh}` | Generates the initial password for interactive sign-in |
 | `manifests/gitlab-domain-init-job.{yaml,sh}` | Sets the apps domain and external service endpoints on the GitLab CR |
 | `manifests/gitlab-bootstrap-tokens-job.{yaml,sh}` | Uses GitLab Toolbox to issue the initial platform and Developer Hub PATs |
-| `manifests/gitlab-platform-init-job.{yaml,sh}` | Creates the factory groups and seeds the catalog repository |
+| `manifests/gitlab-platform-init-job.{yaml,sh}` | Applies instance settings, creates factory groups, and seeds the catalog repository |
 | `manifests/kustomization.yaml` | Defines the resource list and generates Job script ConfigMaps |
 
 ## External services
@@ -43,6 +43,14 @@ The instance saves its append-only file on a 5 GiB PVC. If certificates
 or the password are rotated, roll out Valkey and the GitLab workloads
 so they load the updated files.
 [Valkey decision](../../../docs/decisions/0051-run-gitlab-valkey-on-openshift.md)
+
+## Instance settings
+
+During bootstrap, the platform Job disables public account registration and
+Web IDE single-origin fallback through GitLab's application settings API.
+Administrators can create or invite accounts. For the Web IDE, users' browsers
+need HTTPS access to the extension host, `*.cdn.web-ide.gitlab-static.net`
+by default. [GitLab instance settings decision](../../../docs/decisions/0058-configure-gitlab-security-settings-during-bootstrap.md) · [Web IDE extension host](https://docs.gitlab.com/administration/settings/web_ide/)
 
 ## Bootstrap credentials
 

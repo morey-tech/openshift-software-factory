@@ -30,3 +30,4 @@
   - [OpenShift readiness check before bootstrap](decisions/0055-check-openshift-readiness-before-bootstrap.md)
   - [Built-in community catalog for the GitLab Operator](decisions/0056-use-the-built-in-community-catalog-for-gitlab.md)
   - [GitLab platform Job replacement on script changes](decisions/0057-replace-the-gitlab-platform-job-on-script-changes.md)
+  - [GitLab security settings during bootstrap](decisions/0058-configure-gitlab-security-settings-during-bootstrap.md)

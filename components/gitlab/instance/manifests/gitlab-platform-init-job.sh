@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Creates the GitLab group hierarchy and seeds the software-factory-catalog repo
-# for RHDH golden path template discovery.
+# Configures GitLab instance settings, creates the group hierarchy, and seeds
+# the software-factory-catalog repo for RHDH golden path template discovery.
 #
 # Groups created:
 #   software-factory/           (top-level)
@@ -42,6 +42,20 @@ until curl -skf --max-time 10 "${GITLAB_URL}/-/health" &>/dev/null; do
   sleep 10
 done
 echo "GitLab is healthy."
+
+echo "Disabling public signup and Web IDE single-origin fallback..."
+SETTINGS_URL="${GITLAB_URL}/api/v4/application/settings"
+curl -fsS --max-time 15 --request PUT \
+  --header @- --header 'Content-Type: application/json' \
+  --data '{"signup_enabled":false,"vscode_extension_marketplace_single_origin_fallback_enabled":false}' \
+  "$SETTINGS_URL" <<< "PRIVATE-TOKEN: ${PLATFORM_TOKEN}" >/dev/null
+
+if ! curl -fsS --max-time 15 --header @- "$SETTINGS_URL" <<< "PRIVATE-TOKEN: ${PLATFORM_TOKEN}" \
+  | jq -e '.signup_enabled == false and .vscode_extension_marketplace_single_origin_fallback_enabled == false' >/dev/null; then
+  echo "ERROR: GitLab did not confirm that public signup and Web IDE single-origin fallback are disabled." >&2
+  exit 1
+fi
+echo "GitLab instance settings verified."
 
 ensure_resource() {
   local collection=$1 path=$2 body=$3 response status

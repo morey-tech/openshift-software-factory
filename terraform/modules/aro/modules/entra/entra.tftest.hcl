@@ -120,6 +120,7 @@ run "provisions_independent_passwords_on_the_cluster_application" {
 
   variables {
     application_secret_names = {
+      argocd    = "argocd-oidc"
       devspaces = "devspaces-oidc"
     }
     additional_web_redirect_uris = [
@@ -168,8 +169,8 @@ run "provisions_independent_passwords_on_the_cluster_application" {
     condition = length(distinct(concat(
       [azuread_application_password.this.value],
       [for credential in azuread_application_password.oidc_client : credential.value],
-    ))) == 2
-    error_message = "The OpenShift console and Dev Spaces must have different passwords."
+    ))) == 3
+    error_message = "The OpenShift console, Argo CD, and Dev Spaces must each have a different password."
   }
 }
 

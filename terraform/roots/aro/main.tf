@@ -5,8 +5,9 @@ module "aro" {
 
   oidc_web_redirects = {
     argocd = {
-      host = "software-factory-argocd-server-openshift-gitops"
-      path = "/auth/callback"
+      host                  = "software-factory-argocd-server-openshift-gitops"
+      path                  = "/auth/callback"
+      key_vault_secret_name = "argocd-oidc"
     }
     devspaces = {
       host                  = "devspaces"

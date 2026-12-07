@@ -35,6 +35,9 @@ OpenShift already accepts. Terraform stores that ID and the gateway password
 in the cluster Key Vault.
 [Microsoft Entra authorization code flow](https://learn.microsoft.com/en-us/entra/identity-platform/v2-oauth2-auth-code-flow) · [ARO HCP external authentication](https://learn.microsoft.com/en-us/azure/openshift/howto-configure-external-authentication)
 
+The factory's shared pattern for issuing and delivering application passwords
+is recorded in [ADR 0060](0060-use-per-application-oidc-passwords.md).
+
 External Secrets places the client ID and password in one namespaced Secret.
 The CheCluster supplies both values to OAuth2 Proxy through Secret references
 on the gateway container. The operator discovers the issuer from OpenShift

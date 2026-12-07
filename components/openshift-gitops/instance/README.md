@@ -27,11 +27,15 @@ The `software-factory-argocd` instance is configured with:
 
 The standalone Application preserves the OIDC configuration, Route hostname,
 RBAC policy, and RBAC scopes supplied by Ansible during sync. It applies the
-OIDC ExternalSecret, which fetches the `entra-console-client-secret` entry
+OIDC ExternalSecret, which reads the dedicated `argocd-oidc` JSON entry
 from the shared store and writes `software-factory-argocd-oidc` in
 `openshift-gitops`. Once ESO reports the ExternalSecret ready, the client
 credential is available for browser sign-in.
 [Bootstrap guide](../../../ansible/README.md)
+
+For an existing Argo CD instance, publish the `argocd-oidc` entry before
+syncing this change. Apply the Terraform profile on ARO. Other providers
+publish their own `clientId` and `clientSecret` fields under that key.
 
 ## Why `software-factory-argocd`?
 

@@ -74,9 +74,9 @@ credentials through External Secrets.
 [Dev Spaces OIDC setup](../components/dev-spaces/instance/README.md#gateway-sign-in)
 
 For other providers, register `https://<argocd-host>/auth/callback` with the
-issuer and store the Argo CD client credential under
-`entra-console-client-secret` in the backend accessible to External
-Secrets. Set `secret_store`, `argocd_oidc`, and at least one of
+issuer and publish the Argo CD credential as an `argocd-oidc` JSON entry
+containing `clientId` and `clientSecret` in the backend accessible to
+External Secrets. Set `secret_store`, `argocd_oidc`, and at least one of
 `argocd_oidc_admin_users` or `argocd_oidc_admin_groups` as inventory host
 variables or provide them with `-e @<file>`. Use the backend's ESO
 `spec.provider` object as `secret_store.provider`. When the provider uses a Kubernetes

@@ -5,6 +5,9 @@ date: 2026-12-06
 
 # Reconcile the Argo CD OIDC ExternalSecret with GitOps
 
+The backend key and credential ownership changed in
+[ADR 0060](0060-use-per-application-oidc-passwords.md).
+
 ## Context and Problem Statement
 
 Ansible configures direct OIDC using the cluster profile and seeds the

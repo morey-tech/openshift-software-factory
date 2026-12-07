@@ -77,9 +77,9 @@ The ARO root registers the factory Argo CD Route's `/auth/callback` on the
 cluster's Entra app. After applying, export the Route host and non-secret OIDC
 and secret store settings to the profile. The export also includes the
 console credential reference. External Secrets uses the cluster's federated
-identity to read the client credential from the vault entry
-`entra-console-client-secret`. The Argo CD instance Application manages the
-ExternalSecret for Argo CD sign-in. With Azure
+identity to read the console password from `entra-console-client-secret`.
+The Argo CD instance Application reconciles the ExternalSecret for the
+dedicated `argocd-oidc` entry. With Azure
 CLI user authentication, Terraform exports the signed-in user's Entra object
 ID and username. Ansible matches the object ID against the ID token's `oid`
 claim for Argo CD RBAC and assigns the username the OpenShift `cluster-admin`
@@ -95,9 +95,10 @@ When external authentication is enabled, the ARO root also registers
 `https://devspaces.<apps-domain>/oauth/callback` on the cluster's Entra app.
 For each callback with a `key_vault_secret_name`, Terraform creates a
 component-specific password and publishes the shared `clientId` and its
-`clientSecret` as JSON. External Secrets delivers the `devspaces-oidc`
-entry to the Dev Spaces gateway.
-[Dev Spaces OIDC decision](../../../docs/decisions/0059-use-cluster-oidc-for-dev-spaces.md)
+`clientSecret` as JSON. Argo CD reads `argocd-oidc`, and Dev Spaces reads
+`devspaces-oidc`. Apply an existing ARO profile to publish `argocd-oidc`
+before its updated ExternalSecret syncs.
+[OIDC password ownership](../../../docs/decisions/0060-use-per-application-oidc-passwords.md)
 
 The ARO root writes Quay's Blob storage configuration and account key to the
 `quay-storage-config` entry in the cluster vault. After bootstrap, Argo CD

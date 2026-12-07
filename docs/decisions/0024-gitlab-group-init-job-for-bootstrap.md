@@ -100,13 +100,13 @@ No `get jobs` permission is needed because this Job does not create Secrets with
 |------|-----------|
 | `-2` | `ServiceAccount`, `Role`, `RoleBinding`, `ClusterRole`, `ClusterRoleBinding`, script `ConfigMap` |
 | `0` | GitLab CR (applied by Argo CD) |
-| `1` | `Job` — runs after the GitLab CR exists; polls until GitLab is actually healthy |
+| `3` | `Job` runs after the platform token is available and waits for GitLab to respond |
 
 ### Consequences
 
 * Good, because fully declarative and consistent with the existing Job bootstrap pattern
 * Good, because no credentials are stored in git
-* Good, because idempotent — re-syncing after groups exist exits cleanly
+* Good, because retries reuse existing groups and projects and seed the catalog repository if it is empty
 * Good, because the 60-minute health-check loop handles GitLab's slow initial cold-start
 * Good, because the catalog seed means RHDH discovers the golden path template automatically
   via `gitlabOrg` without needing a static `catalog.locations` entry
@@ -123,6 +123,8 @@ Deployment is confirmed when:
 - `software-factory/platform/software-factory-catalog` exists and contains `catalog-info.yaml`
 - RHDH catalog shows the golden path template under the Templates section
 
+Script changes trigger a new run through the ConfigMap hash. [ADR-0057](0057-replace-the-gitlab-platform-job-on-script-changes.md)
+
 ## Pros and Cons of the Options
 
 ### Job calling the GitLab API
@@ -131,7 +133,7 @@ Deployment is confirmed when:
 * Good, because the health-check polling loop decouples the job from GitLab's variable startup time
 * Good, because all resources are owned by the same Argo CD Application as the GitLab instance
 * Bad, because uses root credentials (acceptable for initial bootstrap)
-* Bad, because JSON construction without `jq` requires careful string handling
+* Bad, because the Job image must supply the OpenShift, JSON, and Git command-line tools
 
 ### GitLab Operator CR extensions
 

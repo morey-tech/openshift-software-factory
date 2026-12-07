@@ -55,7 +55,13 @@ oc get secret gitlab-initial-root-password -n gitlab-system -o jsonpath='{.data.
 
 The Toolbox Job issues `gitlab-platform-token` for the platform init Job and
 `gitlab-rhdh-token` for Developer Hub. The platform credential expires after
-seven days. The Developer Hub credential expires after 365 days and needs
+seven days. `job-gitlab-platform-init` reuses existing groups and projects
+and seeds the catalog repository while it is empty. The Job uses the
+OpenShift tools image for `oc`, `curl`, `jq`, and `git`. Kustomize hashes
+the script ConfigMap name. Argo CD recreates the platform Job when that
+hash changes its pod template. [ADR-0057](../../../docs/decisions/0057-replace-the-gitlab-platform-job-on-script-changes.md)
+
+The Developer Hub credential expires after 365 days and needs
 rotation before then if the profile is kept running. A production profile
 also needs a GitLab backup and restore procedure covering the database,
 Gitaly persistent volumes, and object storage.

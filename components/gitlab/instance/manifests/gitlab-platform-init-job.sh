@@ -43,105 +43,72 @@ until curl -skf --max-time 10 "${GITLAB_URL}/-/health" &>/dev/null; do
 done
 echo "GitLab is healthy."
 
-# Idempotency: if the top-level group already exists, nothing to do.
-echo "Checking if software-factory group already exists..."
-SF_STATUS=$(curl -sk --max-time 10 \
-  -o /dev/null -w "%{http_code}" \
-  -H "PRIVATE-TOKEN: ${PLATFORM_TOKEN}" \
-  "${GITLAB_URL}/api/v4/groups/software-factory")
-if [[ "${SF_STATUS}" == "200" ]]; then
-  echo "software-factory group already exists, nothing to do."
+ensure_resource() {
+  local collection=$1 path=$2 body=$3 response status
+  local endpoint="${GITLAB_URL}/api/v4/${collection}"
+
+  response=$(curl -sk --max-time 15 -w $'\n%{http_code}' \
+    -H "PRIVATE-TOKEN: ${PLATFORM_TOKEN}" "${endpoint}/${path//\//%2F}") || return
+  status=${response##*$'\n'}
+  case "$status" in
+    200)
+      echo "Found ${path}." >&2
+      printf '%s\n' "${response%$'\n'*}"
+      ;;
+    404)
+      echo "Creating ${path}..." >&2
+      curl -skf --max-time 15 -H "PRIVATE-TOKEN: ${PLATFORM_TOKEN}" \
+        -H "Content-Type: application/json" --data "$body" "$endpoint"
+      ;;
+    *)
+      echo "ERROR: Lookup for ${path} returned HTTP ${status}." >&2
+      return 1
+      ;;
+  esac
+}
+
+SF_ID=$(ensure_resource groups software-factory \
+  '{"name":"Software Factory","path":"software-factory","visibility":"private"}' | jq -er '.id | numbers')
+PLATFORM_ID=$(ensure_resource groups software-factory/platform \
+  "{\"name\":\"Platform\",\"path\":\"platform\",\"parent_id\":${SF_ID},\"visibility\":\"private\"}" | jq -er '.id | numbers')
+ensure_resource groups software-factory/apps \
+  "{\"name\":\"Apps\",\"path\":\"apps\",\"parent_id\":${SF_ID},\"visibility\":\"private\"}" | jq -e '.id | numbers' >/dev/null
+
+CATALOG_PATH=software-factory/platform/software-factory-catalog
+CATALOG_RESPONSE=$(ensure_resource projects "$CATALOG_PATH" \
+  "{\"name\":\"software-factory-catalog\",\"path\":\"software-factory-catalog\",\"namespace_id\":${PLATFORM_ID},\"visibility\":\"private\"}")
+CATALOG_EMPTY=$(jq -er '.empty_repo | booleans | tostring' <<< "$CATALOG_RESPONSE")
+if [[ "$CATALOG_EMPTY" == false ]]; then
+  echo "Catalog repository already has commits."
   exit 0
 fi
-
-# --- Create top-level group ---
-echo "Creating software-factory group..."
-SF_RESPONSE=$(curl -skf --max-time 15 \
-  -X POST "${GITLAB_URL}/api/v4/groups" \
-  -H "PRIVATE-TOKEN: ${PLATFORM_TOKEN}" \
-  -H "Content-Type: application/json" \
-  -d '{"name":"Software Factory","path":"software-factory","visibility":"private"}')
-SF_ID=$(echo "${SF_RESPONSE}" | grep -o '"id":[0-9]*' | head -1 | cut -d: -f2)
-if [[ -z "${SF_ID}" ]]; then
-  echo "ERROR: Failed to create software-factory group. Response: ${SF_RESPONSE}"
-  exit 1
-fi
-echo "Created software-factory group (id=${SF_ID})."
-
-# --- Create platform subgroup ---
-echo "Creating platform subgroup..."
-PLATFORM_RESPONSE=$(curl -skf --max-time 15 \
-  -X POST "${GITLAB_URL}/api/v4/groups" \
-  -H "PRIVATE-TOKEN: ${PLATFORM_TOKEN}" \
-  -H "Content-Type: application/json" \
-  -d "{\"name\":\"Platform\",\"path\":\"platform\",\"parent_id\":${SF_ID},\"visibility\":\"private\"}")
-PLATFORM_ID=$(echo "${PLATFORM_RESPONSE}" | grep -o '"id":[0-9]*' | head -1 | cut -d: -f2)
-if [[ -z "${PLATFORM_ID}" ]]; then
-  echo "ERROR: Failed to create platform subgroup. Response: ${PLATFORM_RESPONSE}"
-  exit 1
-fi
-echo "Created platform subgroup (id=${PLATFORM_ID})."
-
-# --- Create apps subgroup ---
-echo "Creating apps subgroup..."
-APPS_RESPONSE=$(curl -skf --max-time 15 \
-  -X POST "${GITLAB_URL}/api/v4/groups" \
-  -H "PRIVATE-TOKEN: ${PLATFORM_TOKEN}" \
-  -H "Content-Type: application/json" \
-  -d "{\"name\":\"Apps\",\"path\":\"apps\",\"parent_id\":${SF_ID},\"visibility\":\"private\"}")
-APPS_ID=$(echo "${APPS_RESPONSE}" | grep -o '"id":[0-9]*' | head -1 | cut -d: -f2)
-if [[ -z "${APPS_ID}" ]]; then
-  echo "ERROR: Failed to create apps subgroup. Response: ${APPS_RESPONSE}"
-  exit 1
-fi
-echo "Created apps subgroup (id=${APPS_ID})."
-
-# --- Create software-factory-catalog project ---
-echo "Creating software-factory-catalog project under platform..."
-CATALOG_RESPONSE=$(curl -skf --max-time 15 \
-  -X POST "${GITLAB_URL}/api/v4/projects" \
-  -H "PRIVATE-TOKEN: ${PLATFORM_TOKEN}" \
-  -H "Content-Type: application/json" \
-  -d "{\"name\":\"software-factory-catalog\",\"path\":\"software-factory-catalog\",\"namespace_id\":${PLATFORM_ID},\"visibility\":\"private\"}")
-CATALOG_ID=$(echo "${CATALOG_RESPONSE}" | grep -o '"id":[0-9]*' | head -1 | cut -d: -f2)
-if [[ -z "${CATALOG_ID}" ]]; then
-  echo "ERROR: Failed to create software-factory-catalog project. Response: ${CATALOG_RESPONSE}"
-  exit 1
-fi
-echo "Created software-factory-catalog project (id=${CATALOG_ID})."
 
 # --- Seed catalog repository via git ---
 # Clones the platform repo (single source of truth for template files) and
 # pushes catalog/templates/quarkus-web-template/ as the catalog repo root.
 # This avoids duplicating any file content in this script.
 echo "Seeding catalog repository via git..."
-SOURCE_DIR=$(mktemp -d)
-WORK_DIR=$(mktemp -d)
-GITLAB_HOST="${GITLAB_URL#https://}"
+TEMP_DIR=$(mktemp -d)
+trap 'rm -rf -- "$TEMP_DIR"' EXIT
 
 echo "Cloning platform repo to get authoritative template files..."
-git clone --depth=1 https://github.com/morey-tech/openshift-software-factory.git "${SOURCE_DIR}"
+git clone --depth=1 https://github.com/morey-tech/openshift-software-factory.git "$TEMP_DIR/source"
 
-cd "${WORK_DIR}"
-git init -b main
+git init -b main "$TEMP_DIR/catalog"
+cd "$TEMP_DIR/catalog"
 git config user.email "platform-init@software-factory.local"
 git config user.name "Platform Init Job"
-git remote add origin \
-  "https://oauth2:${PLATFORM_TOKEN}@${GITLAB_HOST}/software-factory/platform/software-factory-catalog.git"
+git remote add origin "${GITLAB_URL}/${CATALOG_PATH}.git"
 
 # Copy the full template directory (catalog-info.yaml, template.yaml,
 # skeleton/, gitops-skeleton/) as the catalog repo root.
-cp -r "${SOURCE_DIR}/catalog/templates/quarkus-web-template/." .
+cp -r "$TEMP_DIR/source/catalog/templates/quarkus-web-template/." .
 
 git add -A
 git commit -m "Initial platform catalog seed"
-git push -u origin main
+GIT_CONFIG_COUNT=1 \
+  GIT_CONFIG_KEY_0=http.extraHeader \
+  GIT_CONFIG_VALUE_0="Authorization: Basic $(printf 'oauth2:%s' "$PLATFORM_TOKEN" | base64 -w0)" \
+  GIT_TERMINAL_PROMPT=0 git push origin main
 
-cd /
-rm -rf "${SOURCE_DIR}" "${WORK_DIR}"
-
-echo "Done. GitLab group structure initialized:"
-echo "  software-factory/ (id=${SF_ID})"
-echo "    platform/       (id=${PLATFORM_ID})"
-echo "      software-factory-catalog (id=${CATALOG_ID})"
-echo "    apps/           (id=${APPS_ID})"
+echo "Seeded ${CATALOG_PATH}."

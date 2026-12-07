@@ -75,12 +75,14 @@ metadata:
   annotations:
     # Run after the bootstrap token Job publishes the platform credential.
     argocd.argoproj.io/sync-wave: "3"
+    # Client-side apply recreates the Job when its ConfigMap hash changes the immutable template.
+    argocd.argoproj.io/sync-options: Force=true,ServerSideApply=false
 spec:
   template:
     spec:
       containers:
         - name: platform-init
-          image: registry.redhat.io/openshift4/ose-cli
+          image: registry.redhat.io/openshift4/ose-tools-rhel9:v4.22@sha256:c3d68b07786f4216b51421887de1a829aaf2b3d43613e2d53c71f124dd34a8a6
           command:
             - /bin/bash
             - -c

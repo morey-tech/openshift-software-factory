@@ -1,9 +1,11 @@
 ---
-status: accepted
+status: superseded by ADR-0056
 date: 2026-03-22
 ---
 
 # Custom CatalogSource for GitLab Operator on OCP 4.21
+
+The built-in community catalog now supplies the GitLab Operator. [ADR-0056](0056-use-the-built-in-community-catalog-for-gitlab.md)
 
 ## Context and Problem Statement
 
@@ -30,7 +32,7 @@ The `Subscription` in `components/gitlab/operator/manifests/subscription.yaml` r
 ### Consequences
 
 * Good, because the operator is installable via OLM with no changes to the App-of-Apps pattern.
-* Good, because the CatalogSource name is scoped (`gitlab-operator-catalog`) and does not affect any other operator subscriptions on the cluster.
+* Good, because the dedicated name avoids collisions with other CatalogSources. OLM still includes it when resolving subscriptions against the global catalogs.
 * Bad, because the OperatorHub.io catalog image is large (~1 GB) and indexes all community operators, not just GitLab; initial sync takes several minutes.
 * Bad, because OLM installation of the GitLab Operator is marked experimental by GitLab — they do not provide support for OLM-deployed instances.
 

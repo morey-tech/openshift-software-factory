@@ -5,6 +5,9 @@ date: 2026-12-06
 
 # Provision managed services for GitLab
 
+[ADR-0051](0051-run-gitlab-valkey-on-openshift.md) replaces the Azure Managed
+Redis portion of this decision with Valkey on OpenShift.
+
 ## Context and Problem Statement
 
 GitLab chart 10 removed the bundled PostgreSQL, Redis, and MinIO services.

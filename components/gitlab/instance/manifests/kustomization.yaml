@@ -36,4 +36,5 @@ resources:
   - gitlab-platform-init-job.yaml
   - gitlab-root-password-job.yaml
   - gitlab-services-external-secret.yaml
+  - gitlab-valkey.yaml
   - gitlab.yaml

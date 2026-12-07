@@ -1,4 +1,4 @@
-# Sets the apps domain and managed service endpoints on the GitLab CR.
+# Sets the apps domain and PostgreSQL settings on the GitLab CR.
 # Server-Side Apply leaves those fields under this Job's field manager.
 #
 # See docs/decisions/0022-runtime-apps-domain-discovery-for-gitlab.md
@@ -107,10 +107,6 @@ spec:
                 path: postgresUser
               - key: postgresDatabase
                 path: postgresDatabase
-              - key: redisHost
-                path: redisHost
-              - key: redisPort
-                path: redisPort
       restartPolicy: Never
       serviceAccountName: job-gitlab-domain-init
   backoffLimit: 4

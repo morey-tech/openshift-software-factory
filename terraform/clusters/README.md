@@ -15,8 +15,6 @@ mkdir terraform/clusters/my-cluster &&
   infrastructure and validates platform-specific values.
 - Optional Azure settings such as explicit resource group names and
   additional subnet reservations go in an `aro` object in the same file.
-  Use `aro.gitlab_redis_sku` to select a different
-  [GitLab Redis SKU](../roots/README.md) for the profile.
 
 Set `cluster.release_channel` for the control plane and
 `cluster.worker_release_channel` for the workers. A worker pool can set its
@@ -39,8 +37,9 @@ this profile. Keep profile inputs and the Red Hat `pull-secret.txt` here for
 the next deployment.
 
 Every ARO profile provisions dedicated Blob storage for Quay and private
-PostgreSQL, Redis, and Blob services for GitLab. Destroying the profile removes
-these services and their data. With external authentication enabled, the ARO root
+PostgreSQL and Blob services for GitLab. Argo CD deploys Valkey on the cluster.
+Destroying the profile removes its services and data. With external
+authentication enabled, the ARO root
 looks up the bootstrap user in Entra. The `bootstrap-config` target writes the
 user's object ID for Argo CD RBAC and the username for OpenShift RBAC to
 `bootstrap.json`.

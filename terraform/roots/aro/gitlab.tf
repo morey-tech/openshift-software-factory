@@ -9,11 +9,6 @@ locals {
       group = "postgresqlServer"
       zone  = "privatelink.postgres.database.azure.com"
     }
-    redis = {
-      id    = azurerm_managed_redis.gitlab.id
-      group = "redisEnterprise"
-      zone  = "privatelink.redis.azure.net"
-    }
     blob = {
       id    = azurerm_storage_account.gitlab.id
       group = "blob"
@@ -58,22 +53,6 @@ resource "azurerm_postgresql_flexible_server_database" "gitlab" {
   server_id = azurerm_postgresql_flexible_server.gitlab.id
   charset   = "UTF8"
   collation = "en_US.utf8"
-}
-
-resource "azurerm_managed_redis" "gitlab" {
-  name                  = local.gitlab_name
-  resource_group_name   = module.aro.resource_group_name
-  location              = module.aro.location
-  sku_name              = coalesce(try(var.aro.gitlab_redis_sku, null), "Balanced_B1")
-  public_network_access = "Disabled"
-  tags                  = local.gitlab_tags
-
-  default_database {
-    access_keys_authentication_enabled = true
-    client_protocol                    = "Encrypted"
-    clustering_policy                  = "NoCluster"
-    eviction_policy                    = "NoEviction"
-  }
 }
 
 resource "azurerm_storage_account" "gitlab" {
@@ -152,9 +131,6 @@ resource "azurerm_key_vault_secret" "gitlab_services" {
     postgresUser     = azurerm_postgresql_flexible_server.gitlab.administrator_login
     postgresDatabase = azurerm_postgresql_flexible_server_database.gitlab.name
     postgresPassword = random_password.gitlab_postgres.result
-    redisHost        = azurerm_managed_redis.gitlab.hostname
-    redisPort        = tostring(azurerm_managed_redis.gitlab.default_database[0].port)
-    redisPassword    = azurerm_managed_redis.gitlab.default_database[0].primary_access_key
     objectStorage = yamlencode({
       provider                   = "AzureRM"
       azure_storage_account_name = azurerm_storage_account.gitlab.name

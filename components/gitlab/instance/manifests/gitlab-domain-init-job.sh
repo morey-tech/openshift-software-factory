@@ -6,16 +6,12 @@ APPS_DOMAIN=$(oc get ingresses.config.openshift.io cluster -o jsonpath='{.spec.d
 POSTGRES_HOST=$(cat /services/postgresHost)
 POSTGRES_USER=$(cat /services/postgresUser)
 POSTGRES_DATABASE=$(cat /services/postgresDatabase)
-REDIS_HOST=$(cat /services/redisHost)
-REDIS_PORT=$(cat /services/redisPort)
 
 if ! [[ ${APPS_DOMAIN} =~ ^[a-zA-Z0-9.-]+$ &&
         ${POSTGRES_HOST} =~ ^[a-zA-Z0-9.-]+$ &&
-        ${REDIS_HOST} =~ ^[a-zA-Z0-9.-]+$ &&
         ${POSTGRES_USER} =~ ^[a-zA-Z0-9_]+$ &&
-        ${POSTGRES_DATABASE} =~ ^[a-zA-Z0-9_]+$ &&
-        ${REDIS_PORT} =~ ^[1-9][0-9]{0,4}$ ]] || (( REDIS_PORT > 65535 )); then
-  echo "ERROR: invalid apps domain or managed service connection settings" >&2
+        ${POSTGRES_DATABASE} =~ ^[a-zA-Z0-9_]+$ ]]; then
+  echo "ERROR: invalid apps domain or PostgreSQL connection settings" >&2
   exit 1
 fi
 
@@ -30,8 +26,7 @@ PATCH=$(cat <<EOF
             "host": "${POSTGRES_HOST}",
             "username": "${POSTGRES_USER}",
             "database": "${POSTGRES_DATABASE}"
-          },
-          "redis": {"host": "${REDIS_HOST}", "port": ${REDIS_PORT}}
+          }
         }
       }
     }

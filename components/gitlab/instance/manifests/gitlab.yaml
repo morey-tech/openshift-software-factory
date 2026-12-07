@@ -1,6 +1,6 @@
 # GitLab Community Edition instance deployed via the GitLab Operator.
 #
-# job-gitlab-domain-init sets the apps domain and service endpoints at sync
+# job-gitlab-domain-init sets the apps domain and PostgreSQL settings at sync
 # time. Server-Side Apply lets the Job own those fields.
 #
 # The operator chart version must match a version supported by the installed
@@ -34,10 +34,15 @@ spec:
             secret: gitlab-services
             key: postgresPassword
         redis:
+          host: gitlab-valkey.gitlab-system.svc
           scheme: rediss
           auth:
-            secret: gitlab-services
-            key: redisPassword
+            secret: gitlab-valkey-auth
+            key: password
+        certificates:
+          customCAs:
+            - configMap: gitlab-valkey-ca
+              keys: [service-ca.crt]
         appConfig:
           object_store:
             enabled: true

@@ -13,6 +13,7 @@ pinned in `manifests/gitlab.yaml`. An ARO profile's Terraform apply must publish
 | `config.json` | ApplicationSet destination |
 | `manifests/gitlab.yaml` | GitLab chart version, OpenShift ingress, and service Secret references |
 | `manifests/gitlab-services-external-secret.yaml` | Syncs cloud connection settings from the factory secret store |
+| `manifests/gitlab-valkey.yaml` | Private TLS service, certificate trust, password generator, network policy, and persistent Valkey StatefulSet |
 | `manifests/gitlab-root-password-job.{yaml,sh}` | Generates the initial password for interactive sign-in |
 | `manifests/gitlab-domain-init-job.{yaml,sh}` | Sets the apps domain and external service endpoints on the GitLab CR |
 | `manifests/gitlab-bootstrap-tokens-job.{yaml,sh}` | Uses GitLab Toolbox to issue the initial platform and Developer Hub PATs |
@@ -28,10 +29,20 @@ its properties into a Kubernetes Secret of the same name.
 | Properties | Expected values |
 | --- | --- |
 | `postgresHost`, `postgresUser`, `postgresDatabase`, `postgresPassword` | PostgreSQL connection settings. The chart uses port 5432 and requires TLS. The user must be able to install the required extensions and run GitLab migrations. |
-| `redisHost`, `redisPort`, `redisPassword` | Redis connection settings for a TLS endpoint on a single logical database |
 | `objectStorage` | A YAML connection document supported by GitLab's consolidated object storage. Create the `gitlab-artifacts`, `gitlab-lfs`, `gitlab-packages`, and `gitlab-uploads` buckets or containers. |
 
 [GitLab external object storage settings](https://docs.gitlab.com/charts/advanced/external-object-storage/) · [GitLab installation requirements](https://docs.gitlab.com/install/requirements/)
+
+## Valkey
+
+Argo CD starts a single Valkey replica before creating the GitLab CR.
+GitLab connects over TLS to `gitlab-valkey.gitlab-system.svc` using
+the OpenShift service CA. External Secrets Operator generates the
+password in `gitlab-valkey-auth` with `refreshPolicy: CreatedOnce`.
+The instance saves its append-only file on a 5 GiB PVC. If certificates
+or the password are rotated, roll out Valkey and the GitLab workloads
+so they load the updated files.
+[Valkey decision](../../../docs/decisions/0051-run-gitlab-valkey-on-openshift.md)
 
 ## Bootstrap credentials
 

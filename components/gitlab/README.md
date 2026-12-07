@@ -10,7 +10,7 @@ GitLab serves as the SCM for Developer Hub templates, catalog sources, and Dev S
 ## Prerequisites
 
 - Install cert-manager before the GitLab Operator so its admission webhook can get a serving certificate. GitLab's public endpoint uses the OpenShift router's wildcard certificate. [GitLab Operator prerequisites](https://docs.gitlab.com/operator/installation/#tls-certificates) · [cert-manager component](../cert-manager/)
-- Supply PostgreSQL, Redis, and object storage through the factory secret store. ARO profiles provision the three services with Terraform. [GitLab instance setup](instance/README.md)
+- Supply PostgreSQL and object storage settings through the factory secret store. The ARO Terraform profile provisions PostgreSQL and Blob storage. Argo CD deploys Valkey on OpenShift, and External Secrets Operator generates its password there. [GitLab instance setup](instance/README.md)
 
 ## Post-Deployment Setup
 

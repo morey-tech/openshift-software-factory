@@ -27,4 +27,4 @@ Once the `community-operators-prod` bundle annotation is updated to include `v4.
 - **Channel:** `stable`
 - **Install plan approval:** `Manual` — per GitLab's OpenShift recommendation to prevent unintended operator upgrades; approve the `InstallPlan` after reviewing the upgrade in `oc get installplan -n gitlab-system`
 - **OLM install is experimental** — GitLab does not provide support for OLM-deployed instances; see [GitLab operator installation docs](https://docs.gitlab.com/operator/installation/?tab=OpenShift)
-- **Dependency:** The GitLab Operator requires cert-manager webhooks to be running. Argo CD will retry automatically.
+- **Dependency:** The GitLab Operator requires the cert-manager `Issuer` API. The operators ApplicationSet installs [cert-manager](../../cert-manager/README.md). The GitLab Operator retries reconciliation while that API becomes available.

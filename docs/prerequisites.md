@@ -50,20 +50,16 @@ secret backend. Include `DISTRIBUTED_STORAGE_CONFIG`,
 
 ## cert-manager for GitLab
 
-The GitLab Operator needs cert-manager for its admission webhook certificate.
-Verify that cert-manager is ready before installing the GitLab Operator. The
-public GitLab endpoint uses the OpenShift router's wildcard certificate.
-[GitLab Operator prerequisites](https://docs.gitlab.com/operator/installation/#tls-certificates) · [GitLab ingress settings](../components/gitlab/instance/manifests/gitlab.yaml)
-
-The repository's cert-manager component is disabled by default. For a fresh
-cluster using GitLab, supply a working cert-manager installation or enable the
-operator component in the cluster's GitOps configuration. Add a `ClusterIssuer`
-for workloads that explicitly reference one.
-[cert-manager component](../components/cert-manager/README.md)
+The operators ApplicationSet installs cert-manager on a fresh factory
+cluster. The GitLab Operator uses the cert-manager `Issuer` API during
+reconciliation. GitLab uses the OpenShift router's wildcard certificate
+for its public hostname on the cluster apps domain.
+[cert-manager component](../components/cert-manager/README.md) · [GitLab Operator prerequisites](https://docs.gitlab.com/operator/installation/#tls-certificates) · [GitLab ingress settings](../components/gitlab/instance/manifests/gitlab.yaml)
 
 ```bash
 oc get certmanager cluster
 oc get deploy -n cert-manager
+oc get crd issuers.cert-manager.io
 ```
 
 ## GitLab data services

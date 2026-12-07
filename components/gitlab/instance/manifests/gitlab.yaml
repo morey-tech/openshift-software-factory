@@ -51,6 +51,7 @@ spec:
               key: objectStorage
         gatewayApi:
           enabled: false
+          configureCertmanager: false
         # TLS is terminated by the OpenShift Router using the cluster wildcard
         # certificate (*.apps.<domain>) — cert-manager is not needed.
         ingress:

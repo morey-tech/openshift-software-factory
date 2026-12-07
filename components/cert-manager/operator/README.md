@@ -1,6 +1,7 @@
 # cert-manager — Operator
 
-This folder is managed by the `operators` ApplicationSet.
+The `operators` ApplicationSet installs this component by default to supply
+the certificate APIs required by GitLab.
 
 ## Contents
 
@@ -8,7 +9,7 @@ This folder is managed by the `operators` ApplicationSet.
 |------|---------|
 | `config.json` | Declares the target namespace (`cert-manager-operator`) for the Argo CD Application |
 | `manifests/subscription.yaml` | OLM Subscription for `openshift-cert-manager-operator` from `redhat-operators` |
-| `manifests/operator-group.yaml` | `OperatorGroup` scoped to the `cert-manager-operator` namespace |
+| `manifests/operator-group.yaml` | Installs the operator in OLM's all-namespaces mode |
 
 ## Notes
 

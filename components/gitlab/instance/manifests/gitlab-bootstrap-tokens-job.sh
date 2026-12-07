@@ -35,7 +35,8 @@ end
 RUBY
     ); then
       token=$(sed -n 's/^FACTORY_TOKEN=//p' <<< "$output")
-      if [[ "$token" =~ ^[a-zA-Z0-9_-]+$ ]]; then
+      # GitLab routable tokens contain dot-separated fields.
+      if [[ "$token" =~ ^[a-zA-Z0-9_.-]+$ ]]; then
         cat <<EOF | oc -n "$NAMESPACE" create -f -
 apiVersion: v1
 kind: Secret

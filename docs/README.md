@@ -25,3 +25,4 @@
   - [Managed services for GitLab](decisions/0050-provision-managed-services-for-gitlab.md)
   - [Valkey for GitLab on OpenShift](decisions/0051-run-gitlab-valkey-on-openshift.md)
   - [cert-manager for GitLab through GitOps](decisions/0052-install-cert-manager-through-gitops.md)
+  - [ARO worker sizing for nmorey](decisions/0053-size-nmorey-aro-workers-for-factory-workloads.md)

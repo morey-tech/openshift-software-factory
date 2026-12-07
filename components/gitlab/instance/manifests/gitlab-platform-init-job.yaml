@@ -1,4 +1,5 @@
 # Initialises the GitLab platform structure required by the software factory:
+#   - Creates the OIDC bootstrap administrator when configured
 #   - Creates the software-factory group hierarchy (top-level, platform, apps)
 #   - Creates the software-factory-catalog project under platform
 #   - Seeds catalog-info.yaml and template.yaml for RHDH golden path discovery
@@ -90,11 +91,21 @@ spec:
           volumeMounts:
             - name: scripts
               mountPath: /scripts
+            - name: oidc
+              mountPath: /oidc
+              readOnly: true
       volumes:
         - name: scripts
           configMap:
             name: job-gitlab-platform-init
             defaultMode: 0755
+        - name: oidc
+          secret:
+            secretName: gitlab-oidc
+            optional: true
+            items:
+              - key: bootstrapAdmin
+                path: bootstrapAdmin
       restartPolicy: Never
       serviceAccountName: job-gitlab-platform-init
   # activeDeadlineSeconds covers the full health-poll window (60 min) plus

@@ -44,6 +44,10 @@ spec:
             - configMap: gitlab-valkey-ca
               keys: [service-ca.crt]
         appConfig:
+          omniauth:
+            allowSingleSignOn: false
+            autoLinkUser: false
+            blockAutoCreatedUsers: true
           object_store:
             enabled: true
             connection:

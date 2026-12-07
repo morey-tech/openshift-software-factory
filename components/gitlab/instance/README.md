@@ -13,11 +13,12 @@ pinned in `manifests/gitlab.yaml`. An ARO profile's Terraform apply must publish
 | `config.json` | ApplicationSet destination |
 | `manifests/gitlab.yaml` | GitLab chart version, OpenShift ingress, and service Secret references |
 | `manifests/gitlab-services-external-secret.yaml` | Syncs cloud connection settings from the factory secret store |
+| `manifests/gitlab-oidc-external-secret.yaml` | Renders the OmniAuth provider and syncs the bootstrap administrator identity |
 | `manifests/gitlab-valkey.yaml` | Private TLS service, certificate trust, password generator, network policy, and persistent Valkey StatefulSet |
 | `manifests/gitlab-root-password-job.{yaml,sh}` | Generates the initial password for interactive sign-in |
-| `manifests/gitlab-domain-init-job.{yaml,sh}` | Sets the apps domain and external service endpoints on the GitLab CR |
+| `manifests/gitlab-domain-init-job.{yaml,sh}` | Sets the apps domain, database endpoints, and optional OIDC provider on the GitLab CR |
 | `manifests/gitlab-bootstrap-tokens-job.{yaml,sh}` | Uses GitLab Toolbox to issue the initial platform and Developer Hub PATs |
-| `manifests/gitlab-platform-init-job.{yaml,sh}` | Applies instance settings, creates factory groups, and seeds the catalog repository |
+| `manifests/gitlab-platform-init-job.{yaml,sh}` | Applies instance settings, provisions the OIDC administrator, creates factory groups, and seeds the catalog repository |
 | `manifests/kustomization.yaml` | Defines the resource list and generates Job script ConfigMaps |
 
 ## External services
@@ -51,6 +52,33 @@ Web IDE single-origin fallback through GitLab's application settings API.
 Administrators can create or invite accounts. For the Web IDE, users' browsers
 need HTTPS access to the extension host, `*.cdn.web-ide.gitlab-static.net`
 by default. [GitLab instance settings decision](../../../docs/decisions/0058-configure-gitlab-security-settings-during-bootstrap.md) · [Web IDE extension host](https://docs.gitlab.com/administration/settings/web_ide/)
+
+## OIDC sign-in
+
+ARO profiles with external authentication register the GitLab Route's
+`/users/auth/openid_connect/callback` on the cluster's Entra app and issue a
+separate GitLab password. Terraform selects the same Entra user as the
+OpenShift and Argo CD bootstrap. Set `cluster.bootstrap_admin_email` if the
+selected user lacks a directory email or needs a different GitLab contact
+address.
+
+Apply the Terraform profile before syncing the updated GitLab Application.
+ESO renders the chart's OmniAuth provider from `gitlab-oidc`, and the domain
+init Job enables it when the Secret is available. The platform init Job
+creates a named GitLab instance administrator and binds it to the Entra
+object ID. Sign in with **Microsoft Entra ID** and verify access to
+`/admin`. Account creation on sign-in and email-based identity linking are
+disabled.
+[GitLab OIDC configuration](https://docs.gitlab.com/administration/auth/oidc/) ·
+[OIDC administrator decision](../../../docs/decisions/0062-seed-gitlab-oidc-administrator.md)
+
+For another OIDC provider, publish the same `gitlab-oidc` entry when enabling
+this integration. It contains `clientId`, `clientSecret`, `issuer`,
+`redirectUri`, and an optional `providerName` and `uidField`. Set
+`bootstrapAdmin` to a JSON-encoded string containing `externalUid`,
+`displayName`, and `email`. Match `externalUid` to the provider's
+`uidField`, which defaults to `sub`. Profiles can omit the entry for
+local GitLab sign-in.
 
 ## Bootstrap credentials
 

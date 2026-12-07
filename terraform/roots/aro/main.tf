@@ -15,5 +15,11 @@ module "aro" {
       key_vault_secret_name = "devspaces-oidc"
       oidc_email_claim      = "preferred_username"
     }
+    gitlab = {
+      host                  = "gitlab"
+      path                  = "/users/auth/openid_connect/callback"
+      key_vault_secret_name = "gitlab-oidc"
+      seed_bootstrap_admin  = true
+    }
   }
 }

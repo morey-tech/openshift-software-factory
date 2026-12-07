@@ -42,7 +42,9 @@ Destroying the profile removes its services and data. With external
 authentication enabled, the ARO root
 looks up the bootstrap user in Entra. The `bootstrap-config` target writes the
 user's object ID for Argo CD RBAC and the username for OpenShift RBAC to
-`bootstrap.json`.
-[Ansible bootstrap guide](../../ansible/README.md#usage) · [Quay storage decision](../../docs/decisions/0041-use-external-object-storage-for-quay.md)
+`bootstrap.json`. Terraform also publishes the same user's GitLab
+administrator identity to Key Vault. Set `cluster.bootstrap_admin_email`
+if the user has no directory email.
+[Ansible bootstrap guide](../../ansible/README.md#usage) · [Quay storage decision](../../docs/decisions/0041-use-external-object-storage-for-quay.md) · [GitLab OIDC bootstrap](../../components/gitlab/instance/README.md#oidc-sign-in)
 
 [Provision and prepare ARO](../modules/aro/README.md)

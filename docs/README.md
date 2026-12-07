@@ -34,3 +34,4 @@
   - [Direct OIDC for Dev Spaces](decisions/0059-use-cluster-oidc-for-dev-spaces.md)
   - [Per-application OIDC passwords](decisions/0060-use-per-application-oidc-passwords.md)
   - [Dev Spaces OIDC session claim](decisions/0061-configure-dev-spaces-oidc-email-claim.md)
+  - [GitLab OIDC bootstrap administrator](decisions/0062-seed-gitlab-oidc-administrator.md)

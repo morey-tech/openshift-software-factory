@@ -20,10 +20,11 @@ variable "additional_web_redirect_uris" {
 }
 
 variable "application_credentials" {
-  description = "Per-application Key Vault entry and optional OAuth2 Proxy email claim."
+  description = "Per-application Key Vault entry with optional OAuth2 Proxy email claim and administrator bootstrap callback."
   type = map(object({
-    secret_name      = string
-    oidc_email_claim = optional(string)
+    secret_name                  = string
+    oidc_email_claim             = optional(string)
+    bootstrap_admin_redirect_uri = optional(string)
   }))
   default = {}
 
@@ -49,6 +50,12 @@ variable "lookup_bootstrap_admin" {
 
 variable "bootstrap_admin_user_object_id" {
   description = "Entra user to seed as the initial administrator. Defaults to the Terraform caller's Entra user."
+  type        = string
+  default     = null
+}
+
+variable "bootstrap_admin_email" {
+  description = "Contact email for a seeded application administrator. Defaults to the selected Entra user's directory email."
   type        = string
   default     = null
 }

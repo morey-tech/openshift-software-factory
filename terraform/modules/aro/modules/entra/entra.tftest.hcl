@@ -10,6 +10,8 @@ mock_provider "azuread" {
   mock_data "azuread_user" {
     defaults = {
       user_principal_name = "bootstrap@example.com"
+      display_name        = "Factory Administrator"
+      mail                = "directory@example.com"
     }
   }
 }
@@ -119,16 +121,23 @@ run "provisions_independent_passwords_on_the_cluster_application" {
   command = apply
 
   variables {
+    lookup_bootstrap_admin = true
+    bootstrap_admin_email  = "gitlab-contact@example.com"
     application_credentials = {
       argocd = { secret_name = "argocd-oidc" }
       devspaces = {
         secret_name      = "devspaces-oidc"
         oidc_email_claim = "preferred_username"
       }
+      gitlab = {
+        secret_name                  = "gitlab-oidc"
+        bootstrap_admin_redirect_uri = "https://gitlab.apps.aro.test-cluster.3lzd.uksouth.aroapp-hcp.io/users/auth/openid_connect/callback"
+      }
     }
     additional_web_redirect_uris = [
       "https://software-factory-argocd-server-openshift-gitops.apps.aro.test-cluster.3lzd.uksouth.aroapp-hcp.io/auth/callback",
       "https://devspaces.apps.aro.test-cluster.3lzd.uksouth.aroapp-hcp.io/oauth/callback",
+      "https://gitlab.apps.aro.test-cluster.3lzd.uksouth.aroapp-hcp.io/users/auth/openid_connect/callback",
     ]
   }
 
@@ -146,8 +155,9 @@ run "provisions_independent_passwords_on_the_cluster_application" {
       "http://localhost:8000/",
       "https://software-factory-argocd-server-openshift-gitops.apps.aro.test-cluster.3lzd.uksouth.aroapp-hcp.io/auth/callback",
       "https://devspaces.apps.aro.test-cluster.3lzd.uksouth.aroapp-hcp.io/oauth/callback",
+      "https://gitlab.apps.aro.test-cluster.3lzd.uksouth.aroapp-hcp.io/users/auth/openid_connect/callback",
     ])
-    error_message = "Register the Dev Spaces callback alongside the existing callbacks on the cluster application."
+    error_message = "Register the Dev Spaces and GitLab callbacks alongside the existing callbacks."
   }
 
   assert {
@@ -173,8 +183,22 @@ run "provisions_independent_passwords_on_the_cluster_application" {
     condition = length(distinct(concat(
       [azuread_application_password.this.value],
       [for credential in azuread_application_password.oidc_client : credential.value],
-    ))) == 3
-    error_message = "The OpenShift console, Argo CD, and Dev Spaces must each have a different password."
+    ))) == 4
+    error_message = "The OpenShift console, Argo CD, Dev Spaces, and GitLab must each have a different password."
+  }
+
+  assert {
+    condition = (
+      jsondecode(azurerm_key_vault_secret.oidc_client["gitlab"].value).uidField == "oid" &&
+      jsondecode(azurerm_key_vault_secret.oidc_client["gitlab"].value).issuer == output.issuer_url &&
+      jsondecode(azurerm_key_vault_secret.oidc_client["gitlab"].value).redirectUri == var.application_credentials["gitlab"].bootstrap_admin_redirect_uri &&
+      jsondecode(azurerm_key_vault_secret.oidc_client["gitlab"].value).bootstrapAdmin == jsonencode({
+        externalUid = data.azuread_user.bootstrap_admin[0].object_id
+        displayName = "Factory Administrator"
+        email       = "gitlab-contact@example.com"
+      })
+    )
+    error_message = "Pre-link the selected deployer's Entra object ID and use the profile contact email."
   }
 }
 

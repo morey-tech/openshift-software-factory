@@ -1,5 +1,4 @@
-# Sets the apps domain and PostgreSQL settings on the GitLab CR.
-# Server-Side Apply leaves those fields under this Job's field manager.
+# Sets the apps domain, PostgreSQL settings, and optional OIDC provider on the GitLab CR.
 #
 # See docs/decisions/0022-runtime-apps-domain-discovery-for-gitlab.md
 ---
@@ -76,6 +75,8 @@ metadata:
   annotations:
     # Configure the CR in its sync wave so health checks can progress.
     argocd.argoproj.io/sync-wave: "0"
+    # Recreate the Job when its ConfigMap hash changes the pod template.
+    argocd.argoproj.io/sync-options: Force=true,ServerSideApply=false
 spec:
   template:
     spec:
@@ -92,6 +93,9 @@ spec:
             - name: services
               mountPath: /services
               readOnly: true
+            - name: oidc
+              mountPath: /oidc
+              readOnly: true
       volumes:
         - name: scripts
           configMap:
@@ -107,6 +111,13 @@ spec:
                 path: postgresUser
               - key: postgresDatabase
                 path: postgresDatabase
+        - name: oidc
+          secret:
+            secretName: gitlab-oidc
+            optional: true
+            items:
+              - key: bootstrapAdmin
+                path: bootstrapAdmin
       restartPolicy: Never
       serviceAccountName: job-gitlab-domain-init
   backoffLimit: 4

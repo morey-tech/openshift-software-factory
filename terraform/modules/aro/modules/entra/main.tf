@@ -81,9 +81,31 @@ resource "azurerm_key_vault_secret" "oidc_client" {
       clientSecret = azuread_application_password.oidc_client[each.key].value
     },
     each.value.oidc_email_claim == null ? {} : { emailClaim = each.value.oidc_email_claim },
+    each.value.bootstrap_admin_redirect_uri == null ? {} : {
+      issuer       = local.issuer_url
+      redirectUri  = each.value.bootstrap_admin_redirect_uri
+      providerName = "Microsoft Entra ID"
+      uidField     = "oid"
+      bootstrapAdmin = jsonencode({
+        externalUid = one(data.azuread_user.bootstrap_admin[*].object_id)
+        displayName = one(data.azuread_user.bootstrap_admin[*].display_name)
+        email       = local.bootstrap_admin_email
+      })
+    },
   ))
   key_vault_id = var.key_vault_id
   content_type = "application/json"
+
+  lifecycle {
+    precondition {
+      condition     = each.value.bootstrap_admin_redirect_uri == null || length(data.azuread_user.bootstrap_admin) == 1
+      error_message = "An application that seeds an administrator must resolve an Entra bootstrap user."
+    }
+    precondition {
+      condition     = each.value.bootstrap_admin_redirect_uri == null || can(regex("^[^@\\s]+@[^@\\s]+[.][^@\\s]+$", local.bootstrap_admin_email))
+      error_message = "The Entra bootstrap user needs a contact email. Set cluster.bootstrap_admin_email in the profile if their directory email is missing."
+    }
+  }
 }
 
 resource "azapi_resource" "external_auth" {

@@ -11,6 +11,7 @@ variable "cluster" {
     api_visibility               = optional(string, "Public")
     ingress_visibility           = optional(string, "Public")
     enable_external_auth         = optional(bool, true)
+    bootstrap_admin_email        = optional(string)
     enable_bastion               = optional(bool, false)
     bastion_ssh_source_cidr      = optional(string, "")
     bastion_ssh_public_key       = optional(string, "")
@@ -114,6 +115,7 @@ variable "oidc_web_redirects" {
     path                  = string
     key_vault_secret_name = optional(string)
     oidc_email_claim      = optional(string)
+    seed_bootstrap_admin  = optional(bool, false)
   }))
   default = {}
 }

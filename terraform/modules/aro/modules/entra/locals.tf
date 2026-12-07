@@ -10,4 +10,6 @@ locals {
   ))
 
   public_client_redirect_uris = ["http://localhost"]
+
+  bootstrap_admin_email = try(trimspace(coalesce(var.bootstrap_admin_email, one(data.azuread_user.bootstrap_admin[*].mail))), null)
 }

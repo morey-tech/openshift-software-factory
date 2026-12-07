@@ -17,10 +17,13 @@ configMapGenerator:
     files:
       - gitlab-root-password-job.sh
   - name: job-gitlab-domain-init
+    namespace: gitlab-system
     options:
-      disableNameSuffixHash: true
+      # Hash the script ConfigMap so the Job reruns when the script changes.
+      disableNameSuffixHash: false
       annotations:
         argocd.argoproj.io/sync-wave: "-2"
+        argocd.argoproj.io/sync-options: PruneLast=true
     files:
       - gitlab-domain-init-job.sh
   - name: job-gitlab-platform-init
@@ -37,6 +40,7 @@ configMapGenerator:
 resources:
   - gitlab-bootstrap-tokens-job.yaml
   - gitlab-domain-init-job.yaml
+  - gitlab-oidc-external-secret.yaml
   - gitlab-platform-init-job.yaml
   - gitlab-root-password-job.yaml
   - gitlab-services-external-secret.yaml

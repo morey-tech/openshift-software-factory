@@ -104,6 +104,14 @@ The Dev Spaces callback sets `oidc_email_claim = "preferred_username"`
 to publish an optional `emailClaim` override in its gateway credential.
 [Dev Spaces OIDC claim decision](../../../docs/decisions/0061-configure-dev-spaces-oidc-email-claim.md)
 
+GitLab registers its callback on the same Entra app and receives a separate
+password. Its `gitlab-oidc` entry also supplies the issuer, callback, and
+selected bootstrap user's identity. Set `cluster.bootstrap_admin_email`
+when the Entra user has no directory email. The GitLab seed job uses the
+contact address to create the named account and binds sign-in to the user's
+Entra object ID.
+[GitLab OIDC administrator](../../../docs/decisions/0062-seed-gitlab-oidc-administrator.md)
+
 The ARO root writes Quay's Blob storage configuration and account key to the
 `quay-storage-config` entry in the cluster vault. After bootstrap, Argo CD
 applies the ExternalSecret that syncs the bundle. Protect the Terraform state

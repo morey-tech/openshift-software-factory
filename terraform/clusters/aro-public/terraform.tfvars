@@ -9,6 +9,7 @@ cluster = {
   ingress_visibility     = "Public"
   enable_bastion         = false
   enable_external_auth   = true
+  # bootstrap_admin_email = "admin@example.com" # Supply if the Entra user has no directory email.
 
   worker_pools = {
     np-1 = {

@@ -88,15 +88,17 @@ module "entra" {
   tenant_id    = module.identities.tenant_id
   key_vault_id = module.identities.key_vault_id
 
-  lookup_bootstrap_admin         = contains(keys(var.oidc_web_redirects), "argocd")
+  lookup_bootstrap_admin         = contains(keys(var.oidc_web_redirects), "argocd") || anytrue([for redirect in values(var.oidc_web_redirects) : redirect.seed_bootstrap_admin])
   bootstrap_admin_user_object_id = var.aro.bootstrap_admin_user_object_id
+  bootstrap_admin_email          = var.cluster.bootstrap_admin_email
   additional_web_redirect_uris = [
     for name, host in local.oidc_web_hosts : "https://${host}${var.oidc_web_redirects[name].path}"
   ]
   application_credentials = {
     for name, redirect in var.oidc_web_redirects : name => {
-      secret_name      = redirect.key_vault_secret_name
-      oidc_email_claim = redirect.oidc_email_claim
-    } if redirect.key_vault_secret_name != null
+      secret_name                  = redirect.key_vault_secret_name
+      oidc_email_claim             = redirect.oidc_email_claim
+      bootstrap_admin_redirect_uri = redirect.seed_bootstrap_admin ? "https://${local.oidc_web_hosts[name]}${redirect.path}" : null
+    } if var.cluster.enable_external_auth && redirect.key_vault_secret_name != null
   }
 }

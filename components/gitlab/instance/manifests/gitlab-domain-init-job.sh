@@ -15,6 +15,14 @@ if ! [[ ${APPS_DOMAIN} =~ ^[a-zA-Z0-9.-]+$ &&
   exit 1
 fi
 
+OIDC_VALUES=
+if [[ -s /oidc/bootstrapAdmin ]]; then
+  OIDC_VALUES=', "appConfig": {"omniauth": {
+    "enabled": true,
+    "providers": [{"secret": "gitlab-oidc", "key": "provider"}]
+  }}'
+fi
+
 PATCH=$(cat <<EOF
 {
   "spec": {
@@ -26,7 +34,7 @@ PATCH=$(cat <<EOF
             "host": "${POSTGRES_HOST}",
             "username": "${POSTGRES_USER}",
             "database": "${POSTGRES_DATABASE}"
-          }
+          }${OIDC_VALUES}
         }
       }
     }

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Configures GitLab instance settings, creates the group hierarchy, and seeds
+# Configures GitLab and its bootstrap administrator, creates groups, and seeds
 # the software-factory-catalog repo for RHDH golden path template discovery.
 #
 # Groups created:
@@ -56,6 +56,62 @@ if ! curl -fsS --max-time 15 --header @- "$SETTINGS_URL" <<< "PRIVATE-TOKEN: ${P
   exit 1
 fi
 echo "GitLab instance settings verified."
+
+lookup_oidc_user() {
+  curl -fsS --max-time 15 --header @- --get \
+    --data-urlencode 'provider=openid_connect' --data-urlencode "extern_uid=$1" \
+    "${GITLAB_URL}/api/v4/users" <<< "PRIVATE-TOKEN: ${PLATFORM_TOKEN}"
+}
+
+ensure_oidc_admin() {
+  local admin_file=/oidc/bootstrapAdmin
+  [[ -s "$admin_file" ]] || return 0
+
+  local uid payload users user user_id
+  uid=$(jq -er '.externalUid | strings | select(length > 0)' "$admin_file")
+  payload=$(jq -ec '
+    {
+      provider: "openid_connect",
+      extern_uid: .externalUid,
+      name: (.displayName | strings | select(length > 0)),
+      email: (.email | strings | select(test("^[^@[:space:]]+@[^@[:space:]]+[.][^@[:space:]]+$"))),
+      username: (.email | split("@")[0] | ascii_downcase | gsub("[^a-z0-9]+"; "-")
+        | sub("^-"; "") | sub("-$"; "") | select(length >= 2 and . != "root")),
+      admin: true,
+      force_random_password: true,
+      skip_confirmation: true
+    }' "$admin_file") || {
+    echo "ERROR: GitLab bootstrap administrator needs a display name and a valid contact email that yields a non-root username." >&2
+    return 1
+  }
+
+  users=$(lookup_oidc_user "$uid")
+  if jq -e 'type == "array" and length == 0' <<< "$users" >/dev/null; then
+    if ! curl -fsS --max-time 15 --header @- --header 'Content-Type: application/json' \
+      --data-binary "$payload" "${GITLAB_URL}/api/v4/users" <<< "PRIVATE-TOKEN: ${PLATFORM_TOKEN}" >/dev/null; then
+      echo "GitLab did not confirm account creation. Checking for the matching OIDC identity." >&2
+    fi
+    users=$(lookup_oidc_user "$uid")
+  fi
+
+  user=$(jq -ec --arg uid "$uid" '
+    select(type == "array" and length == 1) | .[0]
+    | select((.id | type) == "number" and .id != 1 and .username != "root")
+    | select(any(.identities[]?; .provider == "openid_connect" and .extern_uid == $uid))' <<< "$users") || {
+    echo "ERROR: GitLab did not return a unique non-root account for the bootstrap identity. Check for a conflicting username, email, or identity." >&2
+    return 1
+  }
+
+  if ! jq -e '.is_admin == true' <<< "$user" >/dev/null; then
+    user_id=$(jq -er '.id' <<< "$user")
+    curl -fsS --max-time 15 --request PUT --header @- --header 'Content-Type: application/json' \
+      --data-binary '{"admin":true}' "${GITLAB_URL}/api/v4/users/${user_id}" <<< "PRIVATE-TOKEN: ${PLATFORM_TOKEN}" |
+      jq -e '.is_admin == true' >/dev/null
+  fi
+  echo "GitLab OIDC bootstrap administrator verified."
+}
+
+ensure_oidc_admin
 
 ensure_resource() {
   local collection=$1 path=$2 body=$3 response status

@@ -65,20 +65,23 @@ resource "azurerm_key_vault_secret" "console_client" {
 }
 
 resource "azuread_application_password" "oidc_client" {
-  for_each = var.application_secret_names
+  for_each = var.application_credentials
 
   application_id = azuread_application.this.id
   display_name   = each.key
 }
 
 resource "azurerm_key_vault_secret" "oidc_client" {
-  for_each = var.application_secret_names
+  for_each = var.application_credentials
 
-  name = each.value
-  value = jsonencode({
-    clientId     = azuread_application.this.client_id
-    clientSecret = azuread_application_password.oidc_client[each.key].value
-  })
+  name = each.value.secret_name
+  value = jsonencode(merge(
+    {
+      clientId     = azuread_application.this.client_id
+      clientSecret = azuread_application_password.oidc_client[each.key].value
+    },
+    each.value.oidc_email_claim == null ? {} : { emailClaim = each.value.oidc_email_claim },
+  ))
   key_vault_id = var.key_vault_id
   content_type = "application/json"
 }

@@ -46,6 +46,12 @@ spec:
                       name: devspaces-oidc
                       key: clientSecret
                       optional: true
+                - name: OAUTH2_PROXY_OIDC_EMAIL_CLAIM
+                  valueFrom:
+                    secretKeyRef:
+                      name: devspaces-oidc
+                      key: emailClaim
+                      optional: true
                 - name: OAUTH2_PROXY_INSECURE_OIDC_SKIP_ISSUER_VERIFICATION
                   value: "false"
                 - name: OAUTH2_PROXY_SSL_INSECURE_SKIP_VERIFY

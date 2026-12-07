@@ -13,6 +13,7 @@ module "aro" {
       host                  = "devspaces"
       path                  = "/oauth/callback"
       key_vault_secret_name = "devspaces-oidc"
+      oidc_email_claim      = "preferred_username"
     }
   }
 }

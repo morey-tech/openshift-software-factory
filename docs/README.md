@@ -33,3 +33,4 @@
   - [GitLab security settings during bootstrap](decisions/0058-configure-gitlab-security-settings-during-bootstrap.md)
   - [Direct OIDC for Dev Spaces](decisions/0059-use-cluster-oidc-for-dev-spaces.md)
   - [Per-application OIDC passwords](decisions/0060-use-per-application-oidc-passwords.md)
+  - [Dev Spaces OIDC session claim](decisions/0061-configure-dev-spaces-oidc-email-claim.md)

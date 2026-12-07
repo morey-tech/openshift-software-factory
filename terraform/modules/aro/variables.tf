@@ -113,6 +113,7 @@ variable "oidc_web_redirects" {
     host                  = string
     path                  = string
     key_vault_secret_name = optional(string)
+    oidc_email_claim      = optional(string)
   }))
   default = {}
 }

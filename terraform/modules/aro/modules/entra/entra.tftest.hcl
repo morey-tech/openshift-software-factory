@@ -119,9 +119,12 @@ run "provisions_independent_passwords_on_the_cluster_application" {
   command = apply
 
   variables {
-    application_secret_names = {
-      argocd    = "argocd-oidc"
-      devspaces = "devspaces-oidc"
+    application_credentials = {
+      argocd = { secret_name = "argocd-oidc" }
+      devspaces = {
+        secret_name      = "devspaces-oidc"
+        oidc_email_claim = "preferred_username"
+      }
     }
     additional_web_redirect_uris = [
       "https://software-factory-argocd-server-openshift-gitops.apps.aro.test-cluster.3lzd.uksouth.aroapp-hcp.io/auth/callback",
@@ -154,15 +157,16 @@ run "provisions_independent_passwords_on_the_cluster_application" {
 
   assert {
     condition = alltrue([
-      for app, secret_name in var.application_secret_names : (
+      for app, credential in var.application_credentials : (
         azuread_application_password.oidc_client[app].application_id == azuread_application.this.id &&
-        azurerm_key_vault_secret.oidc_client[app].name == secret_name &&
+        azurerm_key_vault_secret.oidc_client[app].name == credential.secret_name &&
         azurerm_key_vault_secret.oidc_client[app].content_type == "application/json" &&
         jsondecode(azurerm_key_vault_secret.oidc_client[app].value).clientId == azuread_application.this.client_id &&
-        jsondecode(azurerm_key_vault_secret.oidc_client[app].value).clientSecret == azuread_application_password.oidc_client[app].value
+        jsondecode(azurerm_key_vault_secret.oidc_client[app].value).clientSecret == azuread_application_password.oidc_client[app].value &&
+        try(jsondecode(azurerm_key_vault_secret.oidc_client[app].value).emailClaim, null) == credential.oidc_email_claim
       )
     ])
-    error_message = "Publish the shared client ID and each application's password in its own Key Vault entry."
+    error_message = "Publish each application's credentials and optional claim in its own Key Vault entry."
   }
 
   assert {
@@ -178,10 +182,10 @@ run "rejects_a_key_vault_name_that_overlaps_the_console" {
   command = plan
 
   variables {
-    application_secret_names = {
-      argocd = "Entra-Console-Client-Secret"
+    application_credentials = {
+      argocd = { secret_name = "Entra-Console-Client-Secret" }
     }
   }
 
-  expect_failures = [var.application_secret_names]
+  expect_failures = [var.application_credentials]
 }

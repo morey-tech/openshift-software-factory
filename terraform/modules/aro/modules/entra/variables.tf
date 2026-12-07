@@ -19,21 +19,24 @@ variable "additional_web_redirect_uris" {
   default     = []
 }
 
-variable "application_secret_names" {
-  description = "Key Vault entry names keyed by OIDC consumer. Each entry receives its own password on the cluster's Entra application."
-  type        = map(string)
-  default     = {}
+variable "application_credentials" {
+  description = "Per-application Key Vault entry and optional OAuth2 Proxy email claim."
+  type = map(object({
+    secret_name      = string
+    oidc_email_claim = optional(string)
+  }))
+  default = {}
 
   validation {
-    condition     = alltrue([for name in values(var.application_secret_names) : can(regex("^[0-9a-zA-Z-]{1,127}$", name))])
+    condition     = alltrue([for credential in values(var.application_credentials) : can(regex("^[0-9a-zA-Z-]{1,127}$", credential.secret_name))])
     error_message = "Application secret names must be 1-127 alphanumeric characters or hyphens."
   }
 
   validation {
     condition = length(distinct([
-      for name in concat(values(var.application_secret_names), [var.client_secret_key_vault_secret_name]) :
+      for name in concat([for credential in values(var.application_credentials) : credential.secret_name], [var.client_secret_key_vault_secret_name]) :
       try(lower(name), "")
-    ])) == length(var.application_secret_names) + 1
+    ])) == length(var.application_credentials) + 1
     error_message = "Each application secret must have a distinct Key Vault name, including the console secret."
   }
 }

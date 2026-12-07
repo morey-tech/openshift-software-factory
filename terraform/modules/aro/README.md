@@ -100,6 +100,10 @@ component-specific password and publishes the shared `clientId` and its
 before its updated ExternalSecret syncs.
 [OIDC password ownership](../../../docs/decisions/0060-use-per-application-oidc-passwords.md)
 
+The Dev Spaces callback sets `oidc_email_claim = "preferred_username"`
+to publish an optional `emailClaim` override in its gateway credential.
+[Dev Spaces OIDC claim decision](../../../docs/decisions/0061-configure-dev-spaces-oidc-email-claim.md)
+
 The ARO root writes Quay's Blob storage configuration and account key to the
 `quay-storage-config` entry in the cluster vault. After bootstrap, Argo CD
 applies the ExternalSecret that syncs the bundle. Protect the Terraform state

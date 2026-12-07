@@ -93,8 +93,10 @@ module "entra" {
   additional_web_redirect_uris = [
     for name, host in local.oidc_web_hosts : "https://${host}${var.oidc_web_redirects[name].path}"
   ]
-  application_secret_names = {
-    for name, redirect in var.oidc_web_redirects : name => redirect.key_vault_secret_name
-    if redirect.key_vault_secret_name != null
+  application_credentials = {
+    for name, redirect in var.oidc_web_redirects : name => {
+      secret_name      = redirect.key_vault_secret_name
+      oidc_email_claim = redirect.oidc_email_claim
+    } if redirect.key_vault_secret_name != null
   }
 }

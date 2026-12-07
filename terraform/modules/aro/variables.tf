@@ -108,10 +108,11 @@ variable "aro" {
   }
 }
 variable "oidc_web_redirects" {
-  description = "Additional Entra Web callbacks. Host labels are relative to the cluster's apps domain."
+  description = "Additional Entra Web callbacks with optional Key Vault names for per-application credentials. Host labels are relative to the cluster's apps domain."
   type = map(object({
-    host = string
-    path = string
+    host                  = string
+    path                  = string
+    key_vault_secret_name = optional(string)
   }))
   default = {}
 }

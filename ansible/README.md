@@ -67,6 +67,12 @@ first sync. Browser SSO becomes available after ESO delivers the credential.
 (cd ansible && ansible-playbook bootstrap.yaml --limit nmorey)
 ```
 
+Bootstrap permits `openshift-devspaces` to use the shared secret store.
+For an existing ARO cluster, apply the updated Terraform profile and rerun
+this playbook once to grant that namespace access. Dev Spaces reads its OIDC
+credentials through External Secrets.
+[Dev Spaces OIDC setup](../components/dev-spaces/instance/README.md#gateway-sign-in)
+
 For other providers, register `https://<argocd-host>/auth/callback` with the
 issuer and store the Argo CD client credential under
 `entra-console-client-secret` in the backend accessible to External

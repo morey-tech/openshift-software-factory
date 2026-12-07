@@ -1,4 +1,4 @@
-# Refernece: https://docs.redhat.com/en/documentation/red_hat_openshift_dev_spaces/3.24/html/administration_guide/configuring-devspaces#checluster-custom-resource-fields-reference
+# https://docs.redhat.com/en/documentation/red_hat_openshift_dev_spaces/3.24/html/administration_guide/configuring-devspaces#checluster-custom-resource-fields-reference
 kind: CheCluster
 apiVersion: org.eclipse.che/v2
 metadata:
@@ -26,4 +26,27 @@ spec:
       perWorkspaceStrategyPvcConfig:
         claimSize: 5Gi
   gitServices: {}
-  networking: {}
+  networking:
+    auth:
+      gateway:
+        deployment:
+          containers:
+            - name: oauth-proxy
+              env:
+                # Built-in OpenShift OAuth supplies its own credentials.
+                - name: OAUTH2_PROXY_CLIENT_ID
+                  valueFrom:
+                    secretKeyRef:
+                      name: devspaces-oidc
+                      key: clientId
+                      optional: true
+                - name: OAUTH2_PROXY_CLIENT_SECRET
+                  valueFrom:
+                    secretKeyRef:
+                      name: devspaces-oidc
+                      key: clientSecret
+                      optional: true
+                - name: OAUTH2_PROXY_INSECURE_OIDC_SKIP_ISSUER_VERIFICATION
+                  value: "false"
+                - name: OAUTH2_PROXY_SSL_INSECURE_SKIP_VERIFY
+                  value: "false"

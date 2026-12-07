@@ -9,7 +9,32 @@ This folder is managed by the `operands` ApplicationSet.
 | `config.json` | Declares the target namespace (`openshift-devspaces`) for the Argo CD Application |
 | `manifests/kustomization.yaml` | Kustomize overlay targeting `openshift-devspaces` namespace |
 | `manifests/checluster.yaml` | CheCluster CR — core Dev Spaces configuration |
+| `manifests/external-secret.yaml` | Syncs the gateway's OIDC client ID and password |
 | `manifests/vscode-editor-configurations.yaml` | ConfigMap with VS Code editor settings and recommended extensions |
+
+## Gateway sign-in
+
+On ARO HCP with direct OIDC, the Dev Spaces gateway signs users in with the
+same Entra app as the OpenShift console and Argo CD. The gateway uses its own
+`https://devspaces.<apps-domain>/oauth/callback` redirect and client password.
+External Secrets syncs `clientId` and `clientSecret` from the
+`devspaces-oidc` JSON entry into the Kubernetes Secret that the gateway reads
+as environment variables.
+
+Configure Dev Spaces access rules through `CheCluster.spec.networking.auth.advancedAuthorization`.
+OpenShift RBAC controls what users can do in workspace projects.
+[Red Hat Dev Spaces access controls](https://docs.redhat.com/en/documentation/red_hat_openshift_dev_spaces/3.29/secure-con_security_best_practices)
+
+For another direct OIDC provider, register a confidential client, allow its
+audience on the OpenShift API server, and publish the same JSON keys in the
+factory secret backend. Leave the `devspaces-oidc` entry absent on clusters
+that use built-in OpenShift OAuth so the operator supplies its own gateway
+credentials.
+
+External Secrets refreshes the Kubernetes Secret hourly. During credential
+rotation, wait for it to sync and then restart the gateway pods to load the
+updated environment variables.
+[External OIDC in Dev Spaces](https://docs.redhat.com/en/documentation/red_hat_openshift_dev_spaces/3.30/install-proc_installing_dev_spaces_on_openshift_with_keycloak_as_oidc)
 
 ## CheCluster Configuration
 

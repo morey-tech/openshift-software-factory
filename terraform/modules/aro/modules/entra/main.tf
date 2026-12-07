@@ -64,6 +64,25 @@ resource "azurerm_key_vault_secret" "console_client" {
   content_type = "text/plain"
 }
 
+resource "azuread_application_password" "oidc_client" {
+  for_each = var.application_secret_names
+
+  application_id = azuread_application.this.id
+  display_name   = each.key
+}
+
+resource "azurerm_key_vault_secret" "oidc_client" {
+  for_each = var.application_secret_names
+
+  name = each.value
+  value = jsonencode({
+    clientId     = azuread_application.this.client_id
+    clientSecret = azuread_application_password.oidc_client[each.key].value
+  })
+  key_vault_id = var.key_vault_id
+  content_type = "application/json"
+}
+
 resource "azapi_resource" "external_auth" {
   type                      = "Microsoft.RedHatOpenShift/hcpOpenShiftClusters/externalAuths@${var.hcp_api_version}"
   parent_id                 = var.cluster_id

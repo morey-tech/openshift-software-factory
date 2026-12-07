@@ -3,4 +3,5 @@ kind: Kustomization
 namespace: openshift-devspaces
 resources:
   - checluster.yaml
+  - external-secret.yaml
   - vscode-editor-configurations.yaml

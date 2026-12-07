@@ -64,6 +64,11 @@ run "registers_console_and_cli_callbacks" {
     condition     = length(output.bootstrap_admin_user_ids) == 0
     error_message = "A console-only Entra configuration must have no Argo CD bootstrap administrator."
   }
+
+  assert {
+    condition     = length(azuread_application_password.oidc_client) == 0 && length(azurerm_key_vault_secret.oidc_client) == 0
+    error_message = "A console-only Entra configuration must omit extra application credentials."
+  }
 }
 
 run "configures_argocd_callback_and_bootstrap_user" {
@@ -108,4 +113,74 @@ run "uses_explicit_bootstrap_admin" {
     condition     = one(output.bootstrap_admin_user_ids) == var.bootstrap_admin_user_object_id
     error_message = "Export the explicitly selected Entra user's object ID for Argo CD administration."
   }
+}
+
+run "provisions_independent_passwords_on_the_cluster_application" {
+  command = apply
+
+  variables {
+    application_secret_names = {
+      devspaces = "devspaces-oidc"
+    }
+    additional_web_redirect_uris = [
+      "https://software-factory-argocd-server-openshift-gitops.apps.aro.test-cluster.3lzd.uksouth.aroapp-hcp.io/auth/callback",
+      "https://devspaces.apps.aro.test-cluster.3lzd.uksouth.aroapp-hcp.io/oauth/callback",
+    ]
+  }
+
+  override_resource {
+    target = azuread_application.this
+    values = {
+      id        = "/applications/00000000-0000-0000-0000-000000000007"
+      client_id = "00000000-0000-0000-0000-000000000005"
+    }
+  }
+
+  assert {
+    condition = toset(azuread_application.this.web[0].redirect_uris) == toset([
+      "https://console-openshift-console.apps.aro.test-cluster.3lzd.uksouth.aroapp-hcp.io/auth/callback",
+      "http://localhost:8000/",
+      "https://software-factory-argocd-server-openshift-gitops.apps.aro.test-cluster.3lzd.uksouth.aroapp-hcp.io/auth/callback",
+      "https://devspaces.apps.aro.test-cluster.3lzd.uksouth.aroapp-hcp.io/oauth/callback",
+    ])
+    error_message = "Register the Dev Spaces callback alongside the existing callbacks on the cluster application."
+  }
+
+  assert {
+    condition     = tolist(azapi_resource.external_auth.body.properties.issuer.audiences) == tolist([azuread_application.this.client_id])
+    error_message = "Factory applications must use the audience already accepted by OpenShift."
+  }
+
+  assert {
+    condition = alltrue([
+      for app, secret_name in var.application_secret_names : (
+        azuread_application_password.oidc_client[app].application_id == azuread_application.this.id &&
+        azurerm_key_vault_secret.oidc_client[app].name == secret_name &&
+        azurerm_key_vault_secret.oidc_client[app].content_type == "application/json" &&
+        jsondecode(azurerm_key_vault_secret.oidc_client[app].value).clientId == azuread_application.this.client_id &&
+        jsondecode(azurerm_key_vault_secret.oidc_client[app].value).clientSecret == azuread_application_password.oidc_client[app].value
+      )
+    ])
+    error_message = "Publish the shared client ID and each application's password in its own Key Vault entry."
+  }
+
+  assert {
+    condition = length(distinct(concat(
+      [azuread_application_password.this.value],
+      [for credential in azuread_application_password.oidc_client : credential.value],
+    ))) == 2
+    error_message = "The OpenShift console and Dev Spaces must have different passwords."
+  }
+}
+
+run "rejects_a_key_vault_name_that_overlaps_the_console" {
+  command = plan
+
+  variables {
+    application_secret_names = {
+      argocd = "Entra-Console-Client-Secret"
+    }
+  }
+
+  expect_failures = [var.application_secret_names]
 }

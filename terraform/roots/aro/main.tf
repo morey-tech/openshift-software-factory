@@ -8,5 +8,10 @@ module "aro" {
       host = "software-factory-argocd-server-openshift-gitops"
       path = "/auth/callback"
     }
+    devspaces = {
+      host                  = "devspaces"
+      path                  = "/oauth/callback"
+      key_vault_secret_name = "devspaces-oidc"
+    }
   }
 }

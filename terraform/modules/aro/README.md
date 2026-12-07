@@ -91,6 +91,14 @@ the initial user across deployers or when using a service principal.
 make -C terraform cluster.my-cluster.bootstrap-config
 ```
 
+When external authentication is enabled, the ARO root also registers
+`https://devspaces.<apps-domain>/oauth/callback` on the cluster's Entra app.
+For each callback with a `key_vault_secret_name`, Terraform creates a
+component-specific password and publishes the shared `clientId` and its
+`clientSecret` as JSON. External Secrets delivers the `devspaces-oidc`
+entry to the Dev Spaces gateway.
+[Dev Spaces OIDC decision](../../../docs/decisions/0059-use-cluster-oidc-for-dev-spaces.md)
+
 The ARO root writes Quay's Blob storage configuration and account key to the
 `quay-storage-config` entry in the cluster vault. After bootstrap, Argo CD
 applies the ExternalSecret that syncs the bundle. Protect the Terraform state
